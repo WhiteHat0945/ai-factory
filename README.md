@@ -8,6 +8,8 @@ There is nothing to choose first. You type, add a file if you like, and get an a
 - **[Read the manual](frontend/manual.md)** to see what it does and how to use it. The same manual is inside the app.
 - **[Download the Android app](https://github.com/WhiteHat0945/ai-factory/releases)** and take the newest version.
 
+<img src="docs/welcome.jpg" width="220" alt="The welcome screen, which asks for your name"> <img src="docs/email.jpg" width="220" alt="An email in a card of its own, with Edit and Copy draft"> <img src="docs/manual.jpg" width="220" alt="The manual inside the app">
+
 The rest of this page is about running it on a computer, and about how it is made.
 
 It runs on an Android phone by itself (see `android/README.md`) or on your computer, and the AI can

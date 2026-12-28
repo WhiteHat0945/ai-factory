@@ -1,9 +1,30 @@
-# Report: Agentic AI 102, version 4
+# Report: Agentic AI 102, version 5
 
-December 29, 2026. The app was called AI Factory before. "Stand-in" means a small program that answers the way
-Ollama or a company does. What ran with a real AI model is marked as such under Testing.
+December 29, 2026. "Stand-in" means a small program that answers the way Ollama or a company does. What ran with a
+real AI model is marked as such under Testing.
 
-## What is new
+## New in version 5
+
+**Your icon.** The robot in its helmet, with the ring, is traced from your picture and not redrawn: laid over each other, fewer
+than 1 in 10,000 dots differ clearly. It is now
+
+- the app's icon, whole inside Android's round and square shapes, and in one color for themed icons and notifications;
+- the splash screen: the ring closes in, the robot opens its eyes, once and in under a second. It stands on its own black
+  disc, so it shows on the light sky too;
+- the browser's icon, and the picture on the welcome, the start screen and above the list of chats. It takes the place of
+  the sun and the moon beside the greeting. The stars and clouds are as they were.
+
+**The manual.** Fourteen short parts, from installing to what to do when something goes wrong, for people who aren't technical.
+
+- In the app under **Manual**, below the list of chats, and on the start screen as long as there are no chats. It needs no internet.
+- On GitHub as `frontend/manual.md`, linked at the top of the README and on the release page. Both are the same file.
+- `tests/test_manual.py` compares every button it names with the app, so it can't fall behind without a test failing.
+
+**Files:** new are `frontend/manual.md`, `frontend/js/manual.js`, `frontend/sign.svg` and `tests/test_manual.py`. Changed are
+`index.html`, `main.js`, `chat.js`, `theme.js`, `tailwind.css`, `favicon.svg`, the Android icons and splash screen, the app's
+id (`app.agenticai102.chat`) and the guides. No dependency was added, and nothing changed in how chats are stored.
+
+## What version 4 brought
 
 | Asked for | What was made |
 |---|---|
@@ -34,7 +55,6 @@ An edit in a draft is only for copying. It isn't saved in the chat.
 
 **Decisions made along the way**
 
-- The icon stays as it was, since you asked to keep the visual identity. It shows a factory roof, from the old name.
 - The companies are marked with letters in one style, not with their logos, which belong to them.
 - **Grok** (xAI) and **Groq** are two different companies. Groq still works for anyone with a key, and only then shows in the list.
 - When a chat that has messages would go to another company, the app asks first, because the earlier messages go along.
@@ -77,7 +97,6 @@ To show something new, write a component with `draw` and `update` and add it to 
 - The look (light or dark) stays where it was.
 - New: `GET /api/settings`. `PUT /api/settings` changes only what is given, and refuses a model that can't be used.
 - `FACTORY_GROK_URL` exists for the tests only.
-- **New app id** `app.agenticai102`, so this version installs beside the earlier ones.
 
 ## Dependencies
 
@@ -101,18 +120,20 @@ GitHub runs all of this after every change, and a release is only made from a ru
 | What | How | Result |
 |---|---|---|
 | Python tests | Stand-ins for Ollama and all five companies | All passed |
-| The page in Google Chrome, phone and computer size | Stand-ins | 17 of 17 |
-| Everyday questions | **Real model** `qwen3.5:2b-q4_K_M` on a GitHub computer | 40 of 42 counted as right |
-| The app on an emulator, Android 15 | **Real model** for everything that asks the AI | 29 of 29 |
+| The page in Google Chrome, phone and computer size | Stand-ins | 18 of 18 |
+| Everyday questions | **Real model** `qwen3.5:2b-q4_K_M` on a GitHub computer | 39 of 42 counted as right |
+| The app on an emulator, Android 15 | **Real model** for everything that asks the AI | 31 of 31 |
 
-- **New in the browser test:** the welcome, twelve greetings in a row, the list of models with and without keys, choosing,
+- **New for version 5:** every part of the manual opens, fits a phone and shows no leftover signs. On the emulator the
+  manual is read with the internet switched off, and the icon is looked at in Android's own list of apps.
+- **In the browser test since version 4:** the welcome, twelve greetings in a row, the list of models with and without keys, choosing,
   being refused and being asked before a chat goes to a company, the choice after a restart, each kind of answer,
   editing and copying a draft, a script in an answer, and an answer written letter by letter.
-- **New on the emulator:** the welcome with a name, the list of models beside Send, an email that a real model wrote
+- **On the emulator since version 4:** the welcome with a name, the list of models beside Send, an email that a real model wrote
   shown in its card, and code in its panel.
-- **The wrong answers** in the final run were both about Tagalog: "Good morning", and the capital of the Philippines when
-  asked in Tagalog. The run before got the number of hours in 3 days wrong instead of "Good morning". A question
-  counts as right when the expected word is in the answer, which is a rough measure.
+- **The wrong answers** in the final run: "Good morning" in Tagalog, the capital of the Philippines when asked in Tagalog, and
+  the color in a test picture, which it got right on the emulator. A question counts as right when the expected word is in the
+  answer, which is a rough measure. Which ones are wrong changes a little from run to run.
 - `qwen3:0.6b` gets many facts wrong, so the app warns about it.
 
 ## Limits, and what needs more backend support
@@ -130,15 +151,16 @@ GitHub runs all of this after every change, and a release is only made from a ru
 
 ## The APK and its signature
 
-`agentic-ai-102.apk`, 55 MB, version 4.0, is on the repository's **Releases** page as **v4.0-test1**, from GitHub build
-52341245410. SHA-256: `78b92d4363556fb230fda3013a0d9ae4af6d9e5e708ab95d4cb4c0470cd579e8`. It is for 64-bit phones
+`agentic-ai-102.apk`, 55 MB, version 5.0, is on the repository's **Releases** page as **v5.0-test1**, from GitHub build
+52349835542. SHA-256: `5072c0c7bb57eff2ba2b6831280282b2559560fcb7488eb7908c89dc686f141e`. It is for 64-bit phones
 (arm64) with Android 8.0 or newer. The emulator ran the x86_64 build of the same code.
 
-**On a phone that has v3.0-test1** (called AI Factory):
+**On a phone that has v4.0-test1:**
 
-1. Install `agentic-ai-102.apk`. It becomes a second app, and the old one stays with its chats and models.
+1. Install `agentic-ai-102.apk`. It becomes a second app called Agentic AI 102, with the new icon. The one with the old
+   icon stays with its chats and model.
 2. Download the AI model again in the new app. The two apps can't share it.
-3. When you don't need the old chats any more, remove the old app. That frees its space, and deletes its chats.
+3. When you don't need the old chats any more, remove the app with the old icon. That frees its space, and deletes its chats.
 
 **This build has a throwaway signature,** because the repository has no `SIGNING_PASSWORD` yet. A later version can't
 install over it, and its chats can't move there. With the password in place, the next version gets the lasting
