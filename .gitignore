@@ -1,12 +1,6 @@
-.venv/
-data/
-node_modules/
-__pycache__/
-*.pem
+.gradle/
+build/
+local.properties
 *.apk
-*.pk8
-*.keystore
 *.jks
-.env*
-emulator-results/
-/backend/page
+*.keystore

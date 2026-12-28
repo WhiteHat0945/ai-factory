@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.application' version '9.5.0'
+}
+
+android {
+    namespace = 'app.helloworld'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'app.helloworld'
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 6
+        versionName = '6.0'
+    }
+}
