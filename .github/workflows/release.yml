@@ -1,0 +1,33 @@
+# Run this once by hand to put the six APKs on the Releases page. It can be deleted afterwards.
+name: Release V6 to V11
+
+on: workflow_dispatch
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Get the APKs that were tested, and check that they are the same
+        run: |
+          gh run download 52373563469 --name app-v6-to-v11
+          sha256sum --check --strict <<'END'
+          5f5e3c5e5941b51ee180a21178e259364a2db1326b911704067465d2f2a7e3d7  app-v10.apk
+          20b2525538459b9f0c90f8c7382b8fbed938205b2b8d7490489783168f6bcb73  app-v11.apk
+          865f1da6d8231978e922330ddec2b507a40022417883fad1a9a9e4f88eaac2f6  app-v6.apk
+          2a87da7e691235cb1300737fbcd01b69a2d79827c514a5f7d613fc911ae22a60  app-v7.apk
+          2df0b5e10026c5aa72cff53f331e148e2bf90efe3cab4a20b04f969a21b8f71b  app-v8.apk
+          1529fe4a755c73600c6fecffe7337ac6d6e12113b20908b97773485ac87e0579  app-v9.apk
+          END
+      - name: Make the releases
+        run: |
+          for n in 6 7 8 9 10 11; do
+            if gh release view "v$n" > /dev/null 2>&1; then echo "V$n is already there"; continue; fi
+            gh release create "v$n" "app-v$n.apk" --verify-tag --title "Hello World V$n" --notes "Lines of \"Hello World :)\" on the screen: $((n - 5)). For Android 8.0 and newer."
+          done
