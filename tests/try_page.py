@@ -159,8 +159,9 @@ class Trial:
         expect(page.locator("#chat-error")).to_contain_text("can't be used")
         fake_ollama.SEEN.clear()
         turn = self.ask("When does it start?")
-        expect(turn.locator("[data-files] img")).to_be_visible()
-        assert turn.locator("[data-files] img").evaluate("i => i.naturalWidth") == 1024, "The picture wasn't made smaller"
+        picture = turn.locator("[data-files] img:visible")
+        expect(picture).to_have_count(1)
+        assert picture.evaluate("i => i.naturalWidth") == 1024, "The picture wasn't made smaller"
         sent = fake_ollama.SEEN[0]["messages"][-1]
         assert len(sent["images"]) == 1 and "The class starts at ten." in sent["content"]
         self.fits()
@@ -176,8 +177,10 @@ class Trial:
         self.picture("7-chats")
         page.locator("#find-chat").fill("cafe")
         expect(page.locator("#chat-list mark")).to_have_text("café")
+        page.locator("#find-chat").fill("wild")
+        expect(page.locator("#chat-list [data-text] mark")).to_have_text("Wild")
         page.locator("#find-chat").fill("wild yeast")
-        expect(page.locator("#chat-list [data-text] mark").first).to_have_text("Wild")
+        expect(page.locator("#chat-list [data-text] mark")).to_have_count(3)
         self.picture("8-search")
         page.locator("#chat-list a").first.click()
         expect(page.locator("#title-words")).to_have_text("Weekend bread class")

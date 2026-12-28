@@ -27,8 +27,8 @@ function night() {
     return {
       x: between(0, width),
       y: height * Math.random() ** 1.7, // more of them high up, fewer near the message box
-      size: big ? between(1.1, 1.5) : between(0.4, 0.95),
-      light: big ? between(0.55, 0.8) : between(0.18, 0.5),
+      size: big ? between(1.2, 1.7) : between(0.5, 1.1),
+      light: big ? between(0.6, 0.9) : between(0.28, 0.65),
       color: colors[Math.floor(between(0, colors.length))],
       big,
       wait: between(0.5, 14),

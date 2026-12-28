@@ -86,7 +86,7 @@ export function fileCard(item, onRemove) {
   element.dataset.kind = picture ? "picture" : "document";
   part("picture").hidden = !picture;
   part("words").hidden = picture;
-  part("icon").hidden = picture;
+  part("icon").toggleAttribute("hidden", picture);
   if (picture) {
     part("picture").src = item.preview ?? api.pictureOf(item.id);
     part("picture").alt = item.name;

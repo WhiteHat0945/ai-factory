@@ -9,6 +9,7 @@ The assistant answers. Lines of workers, from earlier versions of the app, still
 """
 
 import asyncio
+import re
 import time
 import unicodedata
 import uuid
@@ -486,6 +487,7 @@ class Chats:
                 run = self.runner.get(turn["current"]) or {}
                 steps = run.get("steps") or [{"output": ""}]
                 for text in (turn["text"], steps[-1]["output"]):
+                    text = re.sub(r"[*`#|]+|^\s*[-+>]\s", "", text, flags=re.MULTILINE)  # Markdown's signs
                     plain = folded(text)[0]
                     texts += "\n" + plain
                     hits = sum(word in plain for word in words)

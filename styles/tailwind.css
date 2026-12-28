@@ -80,7 +80,7 @@
   .link { @apply font-semibold text-brand-deep underline underline-offset-4; }
 
   .line-icon { @apply size-5 shrink-0 fill-none stroke-current; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .btn-send { @apply grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand hover:bg-brand-deep disabled:opacity-50; }
+  .btn-send { @apply grid size-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand hover:bg-brand-deep disabled:opacity-50; }
   .btn-send svg { @apply size-5 fill-none stroke-current; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .copied, [data-copied] .to-copy { display: none; }
   [data-copied] .copied { display: block; color: var(--color-brand); }
@@ -94,6 +94,9 @@
   .where[data-outside]::before { background: var(--color-warn); }
 
   textarea.field { field-sizing: content; min-block-size: 6lh; max-block-size: 18lh; }
+  .edit-box { @apply rounded-panel border border-edge/60 bg-card p-3; }
+  .edit-box:has(textarea:focus-visible) { border-color: var(--color-brand); outline: 1px solid var(--color-brand); }
+  .edit-box textarea { @apply border-0 bg-transparent px-1 py-0; outline: none; resize: none; }
   textarea.field-short { min-block-size: 2lh; max-block-size: 8lh; }
 
   /* The message box: the text, and its few controls on the row under it. */
@@ -131,7 +134,7 @@
   /* An answer. */
   .answer { @apply text-lg/relaxed; }
   .answer > * + * { margin-block-start: 0.9em; }
-  .answer > :is(h3, h4, h5, h6) { margin-block-start: 1.3em; font-size: 1.12em; line-height: 1.35; }
+  .answer > :is(h3, h4, h5, h6) { margin-block-start: 1.3em; font-weight: 650; font-size: 1.12em; line-height: 1.35; }
   .answer > :first-child { margin-block-start: 0; }
   .answer strong { font-weight: 650; }
   .answer :is(ul, ol) { padding-inline-start: 1.5em; list-style: disc; }

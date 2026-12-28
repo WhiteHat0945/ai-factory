@@ -20,6 +20,7 @@ const INLINE = new RegExp([
   /(?<![\w_])_(?=[^\s_])([^_]*?[^\s_])_(?![\w_])/, // 7: italics
   /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/, // 8, 9: a named link
   /(https?:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]}*_])/, // 10: a bare link
+  /\$\$?(?=\S)([^$\n]*(?:\\[a-z]|[=^])[^$\n]*?)(?<=\S)\$\$?(?!\d)|\\\((.+?)\\\)|\\\[([\s\S]+?)\\\]/, // 11 to 13: LaTeX
 ].map((part) => part.source).join("|"), "g");
 
 function link(address, words) {
@@ -29,6 +30,23 @@ function link(address, words) {
   element.rel = "noopener noreferrer";
   element.append(...words);
   return element;
+}
+
+// Small models like to write sums in LaTeX. Say the same in ordinary signs.
+const SIGNS = {
+  times: "×", cdot: "·", div: "÷", pm: "±", leq: "≤", le: "≤", geq: "≥", ge: "≥", neq: "≠", ne: "≠", approx: "≈",
+  pi: "π", infty: "∞", rightarrow: "→", to: "→", degree: "°", circ: "°", alpha: "α", beta: "β", theta: "θ", Delta: "Δ",
+};
+const RAISED = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹", "-": "⁻", n: "ⁿ" };
+
+function plainSum(text) {
+  return text
+    .replace(/\\(?:text|mathrm|mathbf|boxed)\{([^{}]*)\}/g, "$1")
+    .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, top, low) => [top, low].map((p) => (/^[\w.]+$/.test(p) ? p : `(${p})`)).join("/"))
+    .replace(/\\sqrt\{([^{}]*)\}/g, (_, inside) => (/^[\w.]+$/.test(inside) ? `√${inside}` : `√(${inside})`))
+    .replace(/\^(?:\{([-\dn]+)\}|(-?[\dn]))/g, (_, many, one) => [...(many ?? one)].map((c) => RAISED[c]).join(""))
+    .replace(/\\([A-Za-z]+)/g, (whole, name) => SIGNS[name] ?? (["left", "right", "quad"].includes(name) ? "" : name))
+    .replace(/\\([%$&#_{}])/g, "$1").replace(/\\[,;:! ]/g, " ").replace(/ {2,}/g, " ").trim();
 }
 
 function wrap(name, text) {
@@ -43,7 +61,8 @@ function inline(text) {
   for (const found of text.matchAll(INLINE)) {
     if (found.index > at) out.push(text.slice(at, found.index));
     at = found.index + found[0].length;
-    const [, , code, bold, bold2, gone, slanted, slanted2, name, address, bare] = found;
+    const [, , code, bold, bold2, gone, slanted, slanted2, name, address, bare, ...sums] = found;
+    const sum = sums.slice(0, 3).find((part) => part !== undefined);
     if (code !== undefined) {
       const element = el("code");
       element.textContent = code.trim();
@@ -53,6 +72,7 @@ function inline(text) {
     else if ((slanted ?? slanted2) !== undefined) out.push(wrap("em", slanted ?? slanted2));
     else if (address) out.push(link(address, inline(name)));
     else if (bare) out.push(link(bare, [bare]));
+    else if (sum !== undefined) out.push(plainSum(sum));
   }
   if (at < text.length) out.push(text.slice(at));
   return out;
