@@ -1,5 +1,6 @@
-"""Starts an emulator, installs the app and uses it like a person would, against a real factory
-on this computer with a stand-in for Ollama. Made for GitHub's Linux machines.
+"""Starts an emulator, installs the app and uses it like a person would. Made for GitHub's Linux
+machines. First with no computer: a real model is downloaded and answers on the emulator itself,
+also without internet. Then with a real factory on this computer and a stand-in for its Ollama.
 
 python android/try_on_emulator.py path/to/file.apk folder-for-results
 Needs ANDROID_HOME, an emulator called "phone" and the packages in requirements.txt.
@@ -29,6 +30,8 @@ COMPUTER = f"10.0.2.2:{PORT}"  # what every emulator calls the computer it runs 
 ANSWER = "The whole street smells of bread"  # how the stand-in's finished text starts
 MESSAGE = "the message box"
 FILE_WORDS = "Rye is 5 dollars"
+MODEL = "qwen3.5:2b-q4_K_M"  # a real one, 1.9 GB, and the one that phones with 8 GB or more start with
+KEY = "the key box"
 
 
 def adb(*words, check=True, timeout=60):
@@ -59,6 +62,8 @@ def matches(node, words):
     or by words that are shown or read out. The page's own ids don't reach Android."""
     if words == MESSAGE:
         return node.get("class") == "android.widget.EditText" and not node.get("resource-id")
+    if words == KEY:
+        return node.get("password") == "true"
     if words.startswith("#"):
         return node.get("resource-id", "").split("/")[-1] == words[1:]
     if words.startswith("="):
@@ -86,8 +91,14 @@ def wait_for(*choices, seconds=40):
 
 
 def press(*choices, **more):
-    _, node = wait_for(*choices, **more)
-    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+    """Press the first of these, after moving the page up or down to where it is."""
+    for turn in range(12):
+        _, node = wait_for(*choices, **more)
+        left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
+        if right - left > 8 and bottom - top > 8:
+            break
+        start, end = (1500, 900) if turn < 8 else (700, 1700)
+        shell("input", "swipe", "540", str(start), "540", str(end), "300")
     shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
     time.sleep(0.5)
 
@@ -124,13 +135,168 @@ class Trial:
     def code(self):
         return self.factory.http.post("/api/phone/code").raise_for_status().json()["code"]
 
+    # ---- With no computer ----
+
+    def settings(self, part):
+        if seen(screen(), "Back to chat") is None:
+            press("=Chats and settings")
+            press("=Settings")
+        press(f"={part}")
+
+    def ask(self, words, line=None, seconds=900):
+        """Send a message, and return all that the page shows once the answer is finished."""
+        if line:
+            if seen(screen(), "What should we write?") is None:
+                press("=New chat")
+            press(f"={line}")
+        write(MESSAGE, words)
+        press("=Send")
+        return self.answer(seconds)
+
+    def answer(self, seconds=900):
+        wait_for("=Stop", "=Change a step", seconds=20)
+        until = time.monotonic() + seconds
+        while True:
+            nodes = screen()
+            if nodes and seen(nodes, "=Stop") is None and (
+                    seen(nodes, "=Change a step") is not None or seen(nodes, "=Send") is not None):
+                break
+            assert time.monotonic() < until, "The answer never finished"
+            time.sleep(2)
+        shown = [n.get("text") or n.get("content-desc") for n in nodes]
+        shown = [text for text in shown if text]
+        print("  On the screen: " + " | ".join(shown)[:1800], flush=True)
+        assert seen(nodes, "=Change a step") is not None, f"No answer: {shown}"
+        return " ".join(shown)
+
+    def opens_with_no_computer(self):
+        open_app()
+        wait_for("What should we write?", seconds=180)
+        assert seen(screen(), "Connect to your computer") is None
+
+    def downloads_a_real_model(self):
+        self.settings("AI models")
+        wait_for("On this phone", "phone")
+        press(f"Download {MODEL}", MODEL + ",", "=" + MODEL)
+        wait_for("%, ", "Installed", seconds=60)
+        words, _ = wait_for("Installed", "=Try again", seconds=1200)
+        assert words == "Installed", "The download failed"
+        press("Back to chat")
+
+    def answers_on_the_phone(self):
+        shown = self.ask("Bakery opens at 8 on Saturday. When does it open", "Quick answer")
+        assert "8" in shown.split("Reply from")[1]
+
+    def answers_without_internet(self):
+        try:
+            shell("svc", "wifi", "disable")
+            shell("svc", "data", "disable")
+            time.sleep(3)
+            shown = self.ask("Name the capital city of France", "Quick answer")
+            assert "Paris" in shown
+        finally:
+            shell("svc", "wifi", "enable")
+            shell("svc", "data", "enable")
+            time.sleep(5)
+
+    def goes_on_in_the_background(self):
+        press("=New chat")
+        press("=Quick answer")
+        write(MESSAGE, "Swimming lessons start on Monday")
+        press("=Send")
+        wait_for("=Stop", seconds=20)
+        shell("input", "keyevent", "KEYCODE_HOME")
+        time.sleep(4)
+        assert "WorkService" in shell("dumpsys", "activity", "services", APP), "Nothing keeps it going"
+        time.sleep(20)
+        open_app()
+        self.answer()
+
+    def pick(self, name):
+        """Choose a file in Android's own screen."""
+        words, _ = wait_for(f"={name}", "Show roots")
+        if words == "Show roots":
+            press("Show roots")
+            press("Downloads")
+        press(f"={name}")  # not the small button beside it, which only shows the file
+
+    def put_file(self, name, text):
+        (self.out / name).write_text(text)
+        adb("push", str(self.out / name), f"/sdcard/Download/{name}")
+        shell("content", "call", "--uri", "content://media", "--method", "scan_volume",
+              "--arg", "external_primary", check=False)
+
+    def reads_a_file(self):
+        self.put_file("prices.txt", FILE_WORDS)
+        press("=New chat")
+        press("=Quick answer")
+        press("Attach a file")
+        press("Attach a .txt or .md file")  # a menu, because there is a skill by now
+        self.pick("prices.txt")
+        wait_for("prices.txt")
+        shown = self.ask("What does rye cost")
+        assert "5" in shown.split("Reply from")[1], "The answer isn't what the file says"
+
+    def opens_a_real_page(self):
+        shown = self.ask("Who runs these domains https://www.iana.org/help/example-domains", "Quick answer")
+        assert "words read" in shown, "The page wasn't read"
+
+    def keeps_a_skill(self):
+        self.put_file("tone.md", "Write in a kind tone")
+        self.settings("Skills")
+        press("=Upload skill")
+        self.pick("tone.md")
+        wait_for("tone is saved")
+        shell("rm", "-f", "/sdcard/Download/tone.md")  # so that only a new copy can be found
+        press("Markdown file")
+        press("=Download")
+        wait_for("#button1")  # Save, in Android's own screen, which first has to find its folder
+        for _ in range(20):
+            nodes = screen()
+            if nodes and seen(nodes, "#button1") is None:
+                break
+            print("  Android shows: " + " | ".join(filter(None, (n.get("text") for n in nodes)))[:300])
+            press("#button1")
+            time.sleep(1.5)
+        time.sleep(3)
+        saved = shell("find", "/sdcard/", "-name", "'tone*'", check=False)
+        assert "tone" in saved, "The skill wasn't saved to the phone"
+        assert "kind tone" in shell("cat", f"'{saved.splitlines()[0]}'"), "The saved skill is empty"
+        press("=Cancel")
+
+    def reaches_an_outside_company(self):
+        """With a key that is wrong on purpose. No real key is used in any test."""
+        self.settings("AI models")
+        press("=Groq", "Groq")
+        write(KEY, "this-is-not-a-real-key")
+        press("Save Groq key")
+        wait_for("didn't accept your API key", seconds=40)
+        press("Back to chat")
+
+    def keeps_everything_after_a_restart(self):
+        close_app()
+        open_app()
+        wait_for("Attach a file", seconds=120)
+        press("=Chats and settings")
+        wait_for("Bakery opens", "Name the capital")
+        shell("input", "keyevent", "KEYCODE_ESCAPE")
+        self.settings("AI models")
+        wait_for("Delete " + MODEL, MODEL)
+
+    def can_use_a_computer_instead(self):
+        self.settings("AI models")
+        press("=Use a computer")
+        wait_for("Connect to your computer")
+
+    def comes_back_to_the_phone(self):
+        press("=Use this phone alone", "=USE THIS PHONE ALONE")
+        wait_for("Attach a file", "What should we write?", seconds=60)
+
+    # ---- With a computer ----
+
     def installs(self):
         adb("install", "-r", self.apk, timeout=180)
         assert APP in shell("pm", "list", "packages", APP)
-
-    def opens(self):
-        open_app()
-        wait_for("Connect to your computer", seconds=60)
 
     def refuses_another_computer(self):
         code = self.code()
@@ -152,17 +318,9 @@ class Trial:
         wait_for(ANSWER, seconds=60)
 
     def attaches_a_file(self):
-        note = self.out / "prices.txt"
-        note.write_text(FILE_WORDS)
-        adb("push", str(note), "/sdcard/Download/prices.txt")
-        shell("content", "call", "--uri", "content://media", "--method", "scan_volume",
-              "--arg", "external_primary", check=False)
+        self.put_file("prices.txt", FILE_WORDS)
         press("Attach a file")
-        words, _ = wait_for("prices.txt", "Show roots")
-        if words == "Show roots":
-            press("Show roots")
-            press("Downloads")
-        press("prices.txt")
+        self.pick("prices.txt")
         wait_for(MESSAGE)
         wait_for("prices.txt")
         fake_ollama.SEEN.clear()
@@ -213,9 +371,15 @@ class Trial:
         assert APP not in crashes, crashes[-3000:]
         assert f"ANR in {APP}" not in adb("logcat", "-d").decode(errors="replace"), "It stopped answering"
 
-    CHECKS = [installs, opens, refuses_another_computer, pairs, chats, attaches_a_file,
-              stays_paired_after_a_restart, notices_the_factory_is_off,
-              comes_back_when_the_network_does, asks_again_when_removed]
+    # The quick ones first, and the ones that need the model at the end.
+    CHECKS = [
+        installs, opens_with_no_computer, keeps_a_skill, reaches_an_outside_company,
+        can_use_a_computer_instead, refuses_another_computer, pairs, chats, attaches_a_file,
+        stays_paired_after_a_restart, notices_the_factory_is_off, comes_back_when_the_network_does,
+        asks_again_when_removed, comes_back_to_the_phone,
+        downloads_a_real_model, answers_on_the_phone, answers_without_internet,
+        goes_on_in_the_background, reads_a_file, opens_a_real_page, keeps_everything_after_a_restart,
+    ]
 
     def picture(self, name):
         (self.out / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", check=False))
@@ -233,6 +397,8 @@ class Trial:
                 rows.append((name, "passed"))
             except Exception as problem:
                 stopped = True
+                notes = adb("shell", "run-as", APP, "tail", "-c", "3000", "files/ollama.log", check=False)
+                print("  Ollama's own notes: " + notes.decode(errors="replace"), flush=True)
                 rows.append((name, f"FAILED: {problem}"))
             self.picture(f"{number:02}-{check.__name__}")
             print(f"{rows[-1][0]}: {rows[-1][1]}", flush=True)
@@ -247,7 +413,8 @@ def start_emulator(out):
     log = open(out / "emulator.txt", "wb")
     process = subprocess.Popen(
         [str(SDK / "emulator" / "emulator"), "-avd", "phone", "-no-window", "-no-audio", "-no-boot-anim",
-         "-no-snapshot", "-gpu", "swiftshader_indirect", "-memory", "3072"],
+         "-no-snapshot", "-gpu", "swiftshader_indirect", "-memory", "8192",
+         "-cores", "4", "-partition-size", "8192"],
         stdout=log, stderr=log)
     until = time.monotonic() + 420
     while shell("getprop", "sys.boot_completed", check=False).strip() != "1":
@@ -277,6 +444,9 @@ def main(apk, folder):
         trial.close()
         if emulator:
             adb("emu", "kill", check=False)
+    for line in re.findall(r"^.*(?:AI Factory|python\.std|FATAL).*$",
+                           (out / "log.txt").read_text(errors="replace"), re.M)[-60:]:
+        print(line[:300])
     text = "### On the emulator, Android 15\n\n| Check | Result |\n|---|---|\n" + "".join(
         f"| {name} | {' '.join(result.split())[:2000].replace('|', '/')} |\n" for name, result in rows)
     text += f"\n{webview.group() if webview else 'WebView version not found'}\n"

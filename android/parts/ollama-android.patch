@@ -1,0 +1,15 @@
+diff --git a/llm/llama_binary.go b/llm/llama_binary.go
+index 2108752..5d0310f 100644
+--- a/llm/llama_binary.go
++++ b/llm/llama_binary.go
+@@ -149,6 +149,10 @@ func llamaCppBinaryName(name, goos string) string {
+ 	if goos == "windows" && filepath.Ext(name) == "" {
+ 		return name + ".exe"
+ 	}
++	if goos == "android" {
++		// An Android app can only run files that it installed as lib*.so.
++		return "lib" + name + ".so"
++	}
+ 	return name
+ }
+ 

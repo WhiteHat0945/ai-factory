@@ -35,4 +35,15 @@ public class PairingTest {
         assertEquals("x\"y", Pinned.field("{\"detail\": \"x\\\"y\"}", "detail"));
         assertNull(Pinned.field("{}", "token"));
     }
+
+    /** What backend/files.py sends with a skill. */
+    @Test public void downloadNames() {
+        assertEquals("tone.md", Pairing.fileName("attachment; filename=\"tone.md\"; filename*=UTF-8''tone.md"));
+        assertEquals("Mi estilo+ñ.txt", Pairing.fileName("attachment; filename=\"Mi estilo__.txt\"; filename*=UTF-8''Mi%20estilo%2B%C3%B1.txt"));
+        assertEquals("plain.md", Pairing.fileName("attachment; filename=\"plain.md\""));
+        assertEquals("a_b_c.md", Pairing.fileName("attachment; filename*=UTF-8''a%2Fb%5Cc.md"));
+        for (String bad : new String[] {null, "", "attachment", "attachment; filename*=UTF-8''..%2Fx"}) {
+            assertEquals("skill.txt", Pairing.fileName(bad));
+        }
+    }
 }

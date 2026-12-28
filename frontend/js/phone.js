@@ -12,7 +12,14 @@ const say = (text) => { $("phone-message").textContent = text; };
 
 export async function checkPhone() {
   shown = await api.phone().catch(() => ({ here: false }));
-  state.here = shown.here;
+  // `alone` means that the whole factory runs inside the Android app. Keys are added there too.
+  state.here = shown.here || Boolean(shown.alone);
+  state.device = shown.alone ? "phone" : "computer";
+  for (const word of document.querySelectorAll("[data-device]")) word.textContent = state.device;
+  for (const part of document.querySelectorAll("[data-computer-only]")) part.hidden = shown.alone;
+  // The Android app catches this link, and switches between itself and a computer.
+  $("switch-place").hidden = !shown.alone && !shown.paired;
+  $("switch-place").textContent = shown.alone ? "Use a computer" : "Use this phone alone";
   $("phone-link").hidden = !shown.here;
   if (shown.here) draw();
 }

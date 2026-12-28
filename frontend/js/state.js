@@ -9,6 +9,7 @@ export const state = {
   ai: { running: false, models: [], default_model: "", error: null },
   skills: [], // name, type and size of every skill, without its text
   here: true, // false in the phone app, where keys and phones can't be managed
+  device: "computer", // "phone" when the whole factory runs inside the Android app
   companies: [], // Groq, Claude, OpenAI and Gemini: whether a key is set, and their models
 };
 
@@ -52,7 +53,7 @@ export function companyOf(model) {
 
 export function modelLabel(model) {
   const company = companyOf(model);
-  if (!company) return `${model}, on this computer`;
+  if (!company) return `${model}, on this ${state.device}`;
   const name = company.models.find((m) => m.id === model)?.name ?? model.split("::")[1];
   return `${name}, from ${company.name}`;
 }
@@ -65,7 +66,7 @@ export function modelChoices(chosen) {
   if (chosen && !companyOf(chosen) && !local.some(([name]) => name === chosen)) {
     local.unshift([chosen, isInstalled(chosen) ? chosen : `${chosen} (not found)`]);
   }
-  if (local.length) groups.push({ group: "On this computer", options: local });
+  if (local.length) groups.push({ group: `On this ${state.device}`, options: local });
 
   const mine = chosen ? companyOf(chosen) : null;
   const companies = [...state.companies];
@@ -89,7 +90,7 @@ export const list = new Intl.ListFormat("en", { type: "conjunction" });
 export function whereText(models, subject, { count = false, plural = false } = {}) {
   const outside = models.map(companyOf).filter(Boolean);
   const names = [...new Set(outside.map((company) => company.name))];
-  if (!names.length) return { text: `${subject} ${plural ? "stay" : "stays"} on this computer.`, outside: false };
+  if (!names.length) return { text: `${subject} ${plural ? "stay" : "stays"} on this ${state.device}.`, outside: false };
   const requests = count ? ` in ${outside.length} ${outside.length === 1 ? "request" : "requests"}` : "";
   const charge = names.length > 1 ? "They may charge you." : "It may charge you.";
   return { text: `${subject} ${plural ? "go" : "goes"} to ${list.format(names)}${requests}. ${charge}`, outside: true };

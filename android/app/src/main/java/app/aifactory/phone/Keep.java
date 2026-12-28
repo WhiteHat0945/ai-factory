@@ -23,6 +23,10 @@ final class Keep {
         saved = context.getSharedPreferences("computer", Context.MODE_PRIVATE);
     }
 
+    /** Whether the person chose to use a computer. Phones paired before there was a choice did. */
+    boolean usesComputer() { return saved.getBoolean("computer", saved.contains("token")); }
+    void useComputer(boolean yes) { saved.edit().putBoolean("computer", yes).apply(); }
+
     String origin() { return saved.getString("origin", null); }
     String fingerprint() { return saved.getString("fingerprint", null); }
 

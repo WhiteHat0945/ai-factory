@@ -12,7 +12,11 @@ from . import config
 from .errors import AIError
 
 
-OFF = "Ollama isn't answering. Open the Ollama app, or run: ollama serve"
+ON_PHONE = config.DEVICE == "phone"
+OFF = (
+    "The AI on this phone isn't answering. Wait a moment, or close the app and open it again."
+    if ON_PHONE else "Ollama isn't answering. Open the Ollama app, or run: ollama serve"
+)
 
 
 def full_name(model):
@@ -108,6 +112,8 @@ class LocalAI:
         if "no space left" in low or "not enough space" in low or "disk full" in low:
             return "The disk is full. Free some space, then press Try again."
         if "newer version" in low:
+            if ON_PHONE:
+                return f"{model} is too new for the Ollama inside this app. Pick another model."
             return f"{model} needs a newer version of Ollama. Update Ollama, then try again."
         if any(word in low for word in ("dial tcp", "no such host", "timeout", "connection", "eof", "tls")):
             return "Ollama couldn't reach its download server. Check the internet connection, then press Try again."
@@ -144,12 +150,12 @@ class LocalAI:
         for model in wanted:
             if is_cloud({"name": model}):
                 raise AIError(
-                    f"{model} runs in Ollama's cloud, not on this computer. Pick another model."
+                    f"{model} runs in Ollama's cloud, not on this {config.DEVICE}. Pick another model."
                 )
             if full_name(model) not in have:
                 raise AIError(
-                    f"The model {model} isn't installed. Download it in Settings, under AI models, "
-                    f"or run: ollama pull {model}"
+                    f"The model {model} isn't installed. Download it in Settings, under AI models"
+                    + ("." if ON_PHONE else f", or run: ollama pull {model}")
                 )
 
     async def chat(self, model, system, user, temperature):

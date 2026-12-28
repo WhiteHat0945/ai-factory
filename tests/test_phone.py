@@ -103,7 +103,7 @@ class TestPhone(unittest.TestCase):
     def test_paired_phone_can_work(self):
         phone = self.phone(self.pair())
         self.assertIn("AI Factory", phone.get("/").text)
-        self.assertEqual(phone.get("/api/phone").json(), {"here": False})
+        self.assertEqual(phone.get("/api/phone").json(), {"here": False, "paired": True})
         origin = {"Origin": f"https://127.0.0.1:{self.port}"}
         slow = phone.post("/api/workers", json={"name": "Slow", "instructions": "Go", "model": "slow:latest"}, headers=origin).json()
         line = phone.post("/api/lines", json={"name": "Slow line", "worker_ids": [slow["id"]]}, headers=origin).json()["id"]

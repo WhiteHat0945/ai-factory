@@ -266,14 +266,18 @@ async def detach_file(file_id: str):
 
 def on_this_computer(request):
     """Only the computer itself lets phones in, never the network."""
+    if config.DEVICE == "phone":
+        raise HTTPException(404, "This factory runs on the phone itself.")
     if request.scope.get("phone") or request.client.host not in ("127.0.0.1", "::1"):
         raise HTTPException(403, "Do this on the computer that runs the factory.")
 
 
 @app.get("/api/phone")
 async def phone_status(request: Request):
+    if config.DEVICE == "phone":
+        return {"here": False, "alone": True}  # nothing to connect: this is the phone
     if request.scope.get("phone"):
-        return {"here": False}
+        return {"here": False, "paired": True}
     on_this_computer(request)
     return {"here": True, **app.state.phones.status()}
 

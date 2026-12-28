@@ -19,8 +19,8 @@ one to the other by itself.
 
 ## What you need
 
-- A Windows, Mac or Linux computer. A phone alone isn't enough, because the factory and Ollama
-  run on the computer. A phone can use them from there, see [Use it from your phone](#use-it-from-your-phone).
+- A Windows, Mac or Linux computer. **Or only an Android phone:** the app has the whole factory
+  inside and needs no computer, see `android/README.md`. The rest of this page is about a computer.
 - [Python](https://www.python.org/downloads/) 3.10 or newer.
 - For AI on your computer: about 8 GB of memory, 6 GB of free disk space, and
   [Ollama](https://ollama.com/download), the free program that runs the AI model.
@@ -278,6 +278,7 @@ backend/   Python with FastAPI             the API and the production line
 | `backend/links.py` | The only file that opens web pages, with the checks that keep it safe |
 | `backend/files.py` | Skills and attached files, with every check on them |
 | `backend/downloads.py` | Model downloads through Ollama |
+| `backend/on_phone.py` | Runs the whole factory inside the Android app |
 | `backend/phone.py` | The encrypted address for phones, and who is let in |
 | `backend/keys.py` | Keeps your API keys in `data/keys.json` |
 | `backend/starter.py` | The built-in workers and lines |
@@ -332,17 +333,15 @@ classes, install [Node.js](https://nodejs.org), then run `npm install` once and
 
 ## Use it from your phone
 
-The Android app is a window on the factory that runs on your computer. The AI, your chats and
-your keys all stay on the computer. It has to be on, with the factory running, and the phone
-has to be on the same Wi-Fi.
-
-The app is included as source in the `android` folder. `android/README.md` says how to build and
-install it. It needs Android 8.0 or newer.
+The Android app works by itself, with its own chats and its own AI, see `android/README.md`. This part is
+for using the factory on your computer from the phone instead. Then the AI, the chats and the keys
+all stay on the computer. It has to be on, with the factory running, and the phone has to be on
+the same Wi-Fi.
 
 1. On the computer, open **Settings**, then **Phone**, and press **Turn on phone access**. If
    Windows or Mac asks whether Python may accept connections, allow it for private networks only.
 2. Press **Show a code**.
-3. In the phone app, type the address and the code. The code works once, for ten minutes.
+3. In the phone app, open **Settings**, then **Use a computer**, and type the address and the code. The code works once, for ten minutes.
 
 What keeps this safe:
 
@@ -408,7 +407,7 @@ These use stand-ins for Ollama, the four companies and web pages, so they need n
 and cost nothing. After the first start:
 
 ```
-.venv/bin/python -m unittest tests.test_app tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone
+.venv/bin/python -m unittest tests.test_app tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone tests.test_on_phone
 ```
 
 On Windows: `.venv\Scripts\python -m unittest tests.test_app tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone`

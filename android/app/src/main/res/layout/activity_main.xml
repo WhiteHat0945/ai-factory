@@ -11,6 +11,28 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
+    <LinearLayout
+        android:id="@+id/starting"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:id="@+id/starting_wheel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp" />
+        <TextView
+            android:id="@+id/starting_text"
+            style="@style/Words"
+            android:layout_width="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/starting" />
+    </LinearLayout>
+
     <ScrollView
         android:id="@+id/pair"
         android:layout_width="match_parent"
@@ -53,6 +75,7 @@
                 android:visibility="gone" />
 
             <Button android:id="@+id/connect" style="@style/Main" android:text="@string/pair_button" />
+            <Button android:id="@+id/alone" style="@style/Quiet" android:text="@string/alone_button" />
         </LinearLayout>
     </ScrollView>
 

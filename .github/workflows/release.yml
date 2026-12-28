@@ -41,16 +41,16 @@ jobs:
         run: |
           sum=$(sha256sum apk/ai-factory-debug.apk | cut -d' ' -f1)
           cat > notes.md <<END
-          The AI Factory app for Android 8.0 and newer. It is a test build that connects to AI Factory
-          running on your own computer, on the same Wi-Fi.
+          AI Factory for Android 8.0 and newer, on phones with a 64-bit processor. The whole factory and
+          its AI run on the phone. No computer is needed.
 
-          1. Download **ai-factory-debug.apk** below, open it and allow the install.
-          2. On the computer, open Settings, then Phone, turn on phone access and press **Show a code**.
-          3. Type the address and the code in the app.
+          1. Remove an older test build first. That also deletes its chats and models from the phone.
+          2. Download **ai-factory-debug.apk** below, open it and allow the install.
+          3. In the app, open the menu, **Settings**, then **AI models**, and download a model over Wi-Fi.
+          4. Go back to the chat and write.
 
-          If an older test build is installed, remove it first.
-
-          Tested on an emulator with Android 15 and a stand-in for the AI, not yet on a real phone.
+          This is a test build. It was tried on an emulator with Android 15 and a real model, not yet on a
+          real phone. It includes Ollama and llama.cpp, whose licences are inside the APK.
 
           SHA-256: \`$sum\`
           END

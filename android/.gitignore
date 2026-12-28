@@ -4,3 +4,8 @@ local.properties
 *.apk
 *.keystore
 *.jks
+parts/ollama/
+parts/wheels/
+app/src/phone/jniLibs/
+app/src/emulator/jniLibs/
+app/src/main/assets/

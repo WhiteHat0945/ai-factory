@@ -20,6 +20,7 @@ from urllib.parse import urljoin
 import httpcore
 import httpx
 
+from . import config
 from .errors import AIError
 
 MOST_LINKS = 3
@@ -94,7 +95,7 @@ def check_link(link):
 
 def not_public(host):
     return LinkError(
-        f"{host} is on this computer or a private network. Only public web pages can be opened."
+        f"{host} is on this {config.DEVICE} or a private network. Only public web pages can be opened."
     )
 
 

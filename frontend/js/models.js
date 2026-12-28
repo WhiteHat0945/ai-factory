@@ -14,6 +14,15 @@ const suggestions = [
   { name: "qwen3.5:4b", size: "up to 4.0 GB", about: "This app's usual choice, for about 8 GB of memory" },
 ];
 
+// For the app on a phone, where memory is short and every word takes longer.
+const phoneSuggestions = [
+  { name: "qwen3:0.6b", size: "523 MB", about: "Smallest and quickest, but it makes more mistakes" },
+  { name: "gemma3:1b", size: "806 MB", about: "Small, for phones with 6 GB of memory" },
+  { name: "qwen3.5:2b-q4_K_M", size: "1.9 GB", about: "Better answers, for phones with 8 GB of memory or more" },
+  { name: "llama3.2:3b", size: "2.0 GB", about: "Better answers, for phones with 8 GB of memory or more" },
+  { name: "qwen3.5:4b", size: "up to 4.0 GB", about: "Slow, for phones with 12 GB of memory or more" },
+];
+
 const gb = (bytes) => (bytes >= 1e8 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
 const busy = (item) => ["waiting", "downloading", "checking"].includes(item.status);
 const say = (text) => { $("model-message").textContent = text; };
@@ -43,7 +52,7 @@ export function drawModels({ use }) {
 }
 
 async function remove(name) {
-  if (!await confirmDelete(`Delete ${name}?`, "It frees space on the computer. You can download it again later.")) return;
+  if (!await confirmDelete(`Delete ${name}?`, `It frees space on the ${state.device}. You can download it again later.`)) return;
   try {
     await api.removeModel(name);
   } catch (problem) {
@@ -60,7 +69,7 @@ function drawSearch() {
   link.href = typed ? `https://ollama.com/search?q=${encodeURIComponent(typed)}` : "https://ollama.com/search";
   const have = new Set([...state.ai.models.map((m) => m.name), ...downloads.filter(busy).map((d) => d.model)]);
   const words = typed.toLowerCase();
-  const found = suggestions.filter(({ name, about }) =>
+  const found = (state.device === "phone" ? phoneSuggestions : suggestions).filter(({ name, about }) =>
     !have.has(name) && `${name} ${about}`.toLowerCase().includes(words));
   $("suggestions").hidden = !found.length;
   $("suggestion-list").replaceChildren(...found.map(({ name, size, about }) => {

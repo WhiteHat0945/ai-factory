@@ -6,6 +6,8 @@ them only when someone presses "Add built-in lines", and nothing that exists is 
 Keep instructions short and plain: small models on a home computer have to follow them.
 """
 
+from . import config
+
 NO_INVENTING = (
     "Use only facts, names and numbers from the job. If something important is missing, "
     "leave a short note in [square brackets] where it belongs."
@@ -66,6 +68,16 @@ LINES = [
     ("Product description", ["product", "editor"]),
     ("Shorten a long text", ["summarizer", "editor"]),
 ]
+
+if config.DEVICE == "phone":
+    # Every worker takes a while on a phone, so the first choice there is a line with only one.
+    WORKERS["assistant"] = {
+        "name": "Assistant",
+        "instructions": "Answer the person's message directly, in a few clear sentences. When they "
+        "attached a file or linked to a page, answer from what it says.",
+        "temperature": 0.5,
+    }
+    LINES.insert(0, ("Quick answer", ["assistant"]))
 
 
 def same_worker(mine, builtin):

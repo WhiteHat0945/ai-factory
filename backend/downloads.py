@@ -12,6 +12,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import config
 from .errors import AIError
 from .local_ai import full_name, is_cloud
 
@@ -34,7 +35,7 @@ def model_name(typed):
     if not NAME.fullmatch(name):
         raise AIError("That isn't a model name. It should look like qwen3.5:4b, as shown on ollama.com.")
     if is_cloud({"name": name}):
-        raise AIError(f"{name} runs in Ollama's cloud, not on this computer, so it can't be downloaded.")
+        raise AIError(f"{name} runs in Ollama's cloud, not on this {config.DEVICE}, so it can't be downloaded.")
     return name
 
 

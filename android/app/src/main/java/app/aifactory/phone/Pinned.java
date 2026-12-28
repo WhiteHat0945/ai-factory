@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -75,17 +76,37 @@ final class Pinned {
             call.setRequestProperty("Cookie", cookie + "=" + token);
             connect(call);
             if (call.getResponseCode() != 200) answer(call);
-            try (InputStream in = call.getInputStream()) {
-                byte[] part = new byte[8192];
-                int total = 0;
-                for (int n; (n = in.read(part)) > 0; ) {
-                    total += n;
-                    if (total > limit) throw new IOException("Too big");
-                    out.write(part, 0, n);
-                }
-            }
+            copy(call, out, limit);
         } finally {
             call.disconnect();
+        }
+    }
+
+    /** The same from the factory inside this app, which only answers on the phone itself. */
+    static void downloadLocal(String address, String cookie, OutputStream out, int limit) throws IOException {
+        if (!address.startsWith("http://127.0.0.1:")) throw new IOException("Not this phone");
+        HttpURLConnection call = (HttpURLConnection) new URL(address).openConnection();
+        try {
+            call.setConnectTimeout(5_000);
+            call.setReadTimeout(20_000);
+            call.setInstanceFollowRedirects(false);
+            call.setRequestProperty("Cookie", cookie);
+            if (call.getResponseCode() != 200) throw new IOException("Refused");
+            copy(call, out, limit);
+        } finally {
+            call.disconnect();
+        }
+    }
+
+    private static void copy(HttpURLConnection call, OutputStream out, int limit) throws IOException {
+        try (InputStream in = call.getInputStream()) {
+            byte[] part = new byte[8192];
+            int total = 0;
+            for (int n; (n = in.read(part)) > 0; ) {
+                total += n;
+                if (total > limit) throw new IOException("Too big");
+                out.write(part, 0, n);
+            }
         }
     }
 

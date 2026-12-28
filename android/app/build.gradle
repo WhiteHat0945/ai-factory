@@ -1,4 +1,16 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+// The app runs the same factory as a computer does, so it takes the same files.
+def factory = layout.buildDirectory.dir('factory').get().asFile
+delete factory
+copy {
+    into factory
+    from('../../backend') { into 'backend'; include '*.py' }
+    from('../../frontend') { into 'backend/page' }
+}
 
 android {
     namespace = 'app.aifactory.phone'
@@ -7,12 +19,44 @@ android {
         applicationId = 'app.aifactory.phone'
         minSdk = 26        // Android 8.0
         targetSdk = 35
-        versionCode = 1
-        versionName = '1.0'
+        versionCode = 2
+        versionName = '2.0'
+    }
+    // One APK for phones, and one for the emulator on GitHub's computers, which have
+    // another kind of processor. Ollama is built for each by parts/build_ollama.sh.
+    flavorDimensions = ['processor']
+    productFlavors {
+        phone {
+            dimension = 'processor'
+            ndk { abiFilters 'arm64-v8a' }
+        }
+        emulator {
+            dimension = 'processor'
+            ndk { abiFilters 'x86_64' }
+        }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true // Ollama is a program, so it has to be a real file on the phone
+            pickFirsts += '**/libc++_shared.so'
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = '3.13'
+        pip {
+            options '--find-links', rootProject.file('parts/wheels').path // see parts/build_wheels.sh
+            install '-r', 'python-packages.txt'
+        }
+    }
+    sourceSets {
+        getByName('main') { srcDir factory }
     }
 }
 

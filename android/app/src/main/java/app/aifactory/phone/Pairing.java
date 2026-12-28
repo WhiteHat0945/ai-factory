@@ -1,12 +1,16 @@
 package app.aifactory.phone;
 
+import java.io.UnsupportedEncodingException;
 import java.math.BigInteger;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
@@ -82,6 +86,27 @@ final class Pairing {
 
     static boolean same(String one, String other) {
         return MessageDigest.isEqual(one.getBytes(StandardCharsets.UTF_8), other.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** The name in a download's "Content-Disposition" header, without anything a file name can't hold. */
+    static String fileName(String disposition) {
+        String name = null;
+        Matcher full = Pattern.compile("filename\\*=UTF-8''([^;\\s]+)", Pattern.CASE_INSENSITIVE)
+                .matcher(disposition == null ? "" : disposition);
+        if (full.find()) {
+            try {
+                name = URLDecoder.decode(full.group(1).replace("+", "%2B"), "UTF-8");
+            } catch (UnsupportedEncodingException | IllegalArgumentException e) {
+                // use the plain name below
+            }
+        }
+        if (name == null) {
+            Matcher plain = Pattern.compile("filename=\"([^\"]+)\"", Pattern.CASE_INSENSITIVE)
+                    .matcher(disposition == null ? "" : disposition);
+            if (plain.find()) name = plain.group(1);
+        }
+        name = name == null ? "" : name.replaceAll("[\\p{Cntrl}/\\\\:*?\"<>|]", "_").trim();
+        return name.isEmpty() || name.startsWith(".") ? "skill.txt" : name;
     }
 
     /** A text as a JSON string. */

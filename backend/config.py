@@ -5,8 +5,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
-FRONTEND = ROOT / "frontend"
+FRONTEND = Path(os.environ.get("FACTORY_FRONTEND", ROOT / "frontend"))
 DATA_DIR = Path(os.environ.get("FACTORY_DATA", ROOT / "data"))
+
+# "phone" when the whole factory runs inside the Android app, see on_phone.py.
+DEVICE = os.environ.get("FACTORY_DEVICE", "computer")
 
 # Where this app listens. 127.0.0.1 means only this computer can open it.
 HOST = os.environ.get("FACTORY_HOST", "127.0.0.1")

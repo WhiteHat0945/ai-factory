@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AI Factory</string>
+    <string name="starting">Starting the factory</string>
+    <string name="start_failed">The factory couldn\'t start on this phone. Close the app and open it again.</string>
+    <string name="work_channel">Work in progress</string>
+    <string name="work_title">AI Factory is still working</string>
+    <string name="alone_button">Use this phone alone</string>
     <string name="pair_title">Connect to your computer</string>
-    <string name="pair_text">The factory and its AI run on your computer. There, open AI Factory, then Settings, then Phone, and turn on phone access. This phone has to be on the same Wi-Fi.</string>
+    <string name="pair_text">You can also use a factory that runs on your computer. There, open AI Factory, then Settings, then Phone, and turn on phone access. This phone has to be on the same Wi-Fi.</string>
     <string name="pair_address">Computer\'s address, like 192.168.1.20:8443</string>
     <string name="pair_code">Code from the computer</string>
     <string name="pair_button">Connect</string>

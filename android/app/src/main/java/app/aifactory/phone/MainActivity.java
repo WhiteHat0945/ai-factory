@@ -21,7 +21,6 @@ import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
-import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -41,11 +40,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * A window on the factory that runs on the person's computer. The phone holds no AI, no chats and
- * no company keys: only the computer's address, its certificate's fingerprint and this phone's token.
+ * A window on the factory. It runs inside this app (see Engine), or, when the person chooses that,
+ * on their computer. Then the phone only keeps the computer's address, its certificate's
+ * fingerprint and this phone's token.
  */
 public final class MainActivity extends Activity {
     private static final String COOKIE = "__Host-factory";
+    private static final String LOCAL_COOKIE = "factory"; // see backend/on_phone.py
+    private static final String SWITCH = "/switch-place";
     private static final int PICK_FILES = 1;
     private static final int SAVE_FILE = 2;
     private static final int MOST_BYTES = 2_000_000;
@@ -54,6 +56,7 @@ public final class MainActivity extends Activity {
     private Keep keep;
     private WebView web;
     private FrameLayout webBox;
+    private View startingView;
     private View pairView;
     private View offlineView;
     private EditText addressField;
@@ -63,6 +66,8 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> picking;
     private String savingPath;
     private boolean failed;
+    private boolean onComputer;
+    private String shownOrigin;
     private ConnectivityManager.NetworkCallback network;
 
     @Override
@@ -71,6 +76,7 @@ public final class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         keep = new Keep(this);
         webBox = findViewById(R.id.web_box);
+        startingView = findViewById(R.id.starting);
         pairView = findViewById(R.id.pair);
         offlineView = findViewById(R.id.offline);
         addressField = findViewById(R.id.address);
@@ -86,11 +92,13 @@ public final class MainActivity extends Activity {
         });
         findViewById(R.id.retry).setOnClickListener(v -> openFactory(null));
         findViewById(R.id.other).setOnClickListener(v -> askToPair(null));
+        findViewById(R.id.alone).setOnClickListener(v -> usePhone());
         keepClearOfBars(findViewById(R.id.root));
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::goBack);
         }
 
+        onComputer = keep.usesComputer();
         if (state != null) savingPath = state.getString("saving");
         openFactory(state == null ? null : state.getString("place"));
     }
@@ -106,7 +114,26 @@ public final class MainActivity extends Activity {
         });
     }
 
-    // ---- Connecting to a computer ----
+    // ---- Connecting to a computer, or not ----
+
+    private void usePhone() {
+        onComputer = false;
+        keep.useComputer(false);
+        closeWeb();
+        openFactory(null);
+    }
+
+    private void switchPlace() {
+        if (onComputer) usePhone();
+        else if (keep.token() != null) { useComputer(); openFactory(null); }
+        else askToPair(null);
+    }
+
+    private void useComputer() {
+        onComputer = true;
+        keep.useComputer(true);
+        closeWeb();
+    }
 
     private void askToPair(String problem) {
         closeWeb();
@@ -152,6 +179,7 @@ public final class MainActivity extends Activity {
                 if (result != null) { say(result); return; }
                 codeField.setText("");
                 say(null);
+                useComputer();
                 openFactory(null);
             });
         });
@@ -161,15 +189,35 @@ public final class MainActivity extends Activity {
 
     /** Open the factory, at a place such as "#chat/123" when the app was restarted there. */
     private void openFactory(String place) {
+        if (!onComputer) { openLocal(place); return; }
         String token = keep.token();
         if (token == null) { askToPair(null); return; }
+        load(keep.origin(), COOKIE + "=" + token + "; Path=/; Secure; HttpOnly; SameSite=Strict", place);
+    }
+
+    private void openLocal(String place) {
+        findViewById(R.id.starting_wheel).setVisibility(View.VISIBLE);
+        ((TextView) findViewById(R.id.starting_text)).setText(R.string.starting);
+        if (Engine.door() == null) show(startingView);
+        Engine.start(this, door -> {
+            if (isDestroyed() || onComputer) return;
+            if (door == null) {
+                findViewById(R.id.starting_wheel).setVisibility(View.GONE);
+                ((TextView) findViewById(R.id.starting_text)).setText(R.string.start_failed);
+                show(startingView);
+                return;
+            }
+            load(door.origin, LOCAL_COOKIE + "=" + door.secret + "; Path=/; HttpOnly; SameSite=Strict", place);
+        });
+    }
+
+    private void load(String origin, String cookie, String place) {
         failed = false;
         if (web == null) makeWeb();
-        String origin = keep.origin();
+        shownOrigin = origin;
         String current = web.getUrl();
         String spot = place != null ? place : current != null && current.contains("#") ? current.substring(current.indexOf('#')) : "";
-        CookieManager.getInstance().setCookie(origin,
-                COOKIE + "=" + token + "; Path=/; Secure; HttpOnly; SameSite=Strict",
+        CookieManager.getInstance().setCookie(origin, cookie,
                 done -> { if (web != null) web.loadUrl(origin + "/" + spot); });
     }
 
@@ -186,7 +234,7 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Files());
-        web.setDownloadListener((url, agent, disposition, type, length) -> saveFile(url, disposition, type));
+        web.setDownloadListener((url, agent, disposition, type, length) -> saveFile(url, disposition));
         webBox.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
@@ -199,20 +247,27 @@ public final class MainActivity extends Activity {
     }
 
     private void show(View wanted) {
-        for (View view : new View[] {webBox, pairView, offlineView}) {
+        for (View view : new View[] {webBox, startingView, pairView, offlineView}) {
             view.setVisibility(view == wanted ? View.VISIBLE : View.GONE);
         }
     }
 
     private void showOffline(int words) {
         failed = true;
+        if (!onComputer) {
+            findViewById(R.id.starting_wheel).setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.starting_text)).setText(R.string.start_failed);
+            show(startingView);
+            return;
+        }
         ((TextView) findViewById(R.id.offline_text)).setText(words);
         show(offlineView);
     }
 
     private boolean isFactory(Uri uri) {
-        Uri home = Uri.parse(keep.origin());
-        return "https".equals(uri.getScheme()) && home.getHost().equalsIgnoreCase(uri.getHost())
+        if (shownOrigin == null) return false;
+        Uri home = Uri.parse(shownOrigin);
+        return home.getScheme().equals(uri.getScheme()) && home.getHost().equalsIgnoreCase(uri.getHost())
                 && home.getPort() == uri.getPort();
     }
 
@@ -222,7 +277,7 @@ public final class MainActivity extends Activity {
         @Override
         public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
             byte[] certificate = raw(error.getCertificate());
-            if (certificate != null && isFactory(Uri.parse(error.getUrl()))
+            if (certificate != null && onComputer && isFactory(Uri.parse(error.getUrl()))
                     && Pairing.same(Pairing.fingerprint(certificate), keep.fingerprint())) {
                 handler.proceed();
             } else {
@@ -239,7 +294,11 @@ public final class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
-            if (isFactory(uri)) return false;
+            if (isFactory(uri)) {
+                if (!SWITCH.equals(uri.getPath())) return false;
+                view.post(MainActivity.this::switchPlace);
+                return true;
+            }
             // Links to other sites open in the phone's browser. Nothing else opens at all.
             if ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) {
                 try {
@@ -258,7 +317,7 @@ public final class MainActivity extends Activity {
 
         @Override
         public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse reply) {
-            if (reply.getStatusCode() == 401 && isFactory(request.getUrl())) {
+            if (reply.getStatusCode() == 401 && onComputer && isFactory(request.getUrl())) {
                 keep.forget();
                 view.post(() -> askToPair(getString(R.string.removed)));
             } else if (request.isForMainFrame()) {
@@ -304,13 +363,13 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void saveFile(String url, String disposition, String type) {
+    private void saveFile(String url, String disposition) {
         Uri uri = Uri.parse(url);
         if (!isFactory(uri)) return;
         savingPath = uri.getEncodedPath();
         Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/octet-stream") // keeps the name's own ending, .md included
-                .putExtra(Intent.EXTRA_TITLE, URLUtil.guessFileName(url, disposition, null));
+                .putExtra(Intent.EXTRA_TITLE, Pairing.fileName(disposition));
         try {
             startActivityForResult(save, SAVE_FILE);
         } catch (ActivityNotFoundException e) {
@@ -327,12 +386,16 @@ public final class MainActivity extends Activity {
         } else if (request == SAVE_FILE && result == RESULT_OK && data != null && data.getData() != null
                 && savingPath != null) {
             Uri target = data.getData();
+            Engine.Door door = onComputer ? null : Engine.door();
             String path = savingPath, origin = keep.origin(), token = keep.token(), mark = keep.fingerprint();
             savingPath = null;
             background.execute(() -> {
                 boolean saved = false;
                 try (OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
-                    if (out != null && token != null) {
+                    if (out != null && door != null) {
+                        Pinned.downloadLocal(door.origin + path, LOCAL_COOKIE + "=" + door.secret, out, MOST_BYTES);
+                        saved = true;
+                    } else if (out != null && token != null) {
                         Pinned.download(origin, path, token, COOKIE, mark, out, MOST_BYTES);
                         saved = true;
                     }
@@ -368,6 +431,12 @@ public final class MainActivity extends Activity {
             }
         };
         getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network);
+    }
+
+    @Override
+    protected void onPause() {
+        if (!onComputer) WorkService.startIfBusy(this);
+        super.onPause();
     }
 
     @Override

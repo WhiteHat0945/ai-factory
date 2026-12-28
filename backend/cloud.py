@@ -84,7 +84,7 @@ class WebCompany(Company):
         return float(found.group(1)) if found else None
 
     def unreachable(self):
-        return AIError(f"Couldn't reach {self.name}. Check this computer's internet connection.")
+        return AIError(f"Couldn't reach {self.name}. Check this {config.DEVICE}'s internet connection.")
 
     async def get(self, key, path, **params):
         try:
@@ -334,7 +334,7 @@ class Claude(Company):
             return self.broke_off()
         if isinstance(problem, anthropic.APITimeoutError):
             return AIError("Claude took too long to answer. Try again.")
-        return AIError("Couldn't reach Claude. Check this computer's internet connection.")
+        return AIError(f"Couldn't reach Claude. Check this {config.DEVICE}'s internet connection.")
 
     async def models(self, key):
         try:
