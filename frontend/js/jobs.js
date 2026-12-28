@@ -50,7 +50,7 @@ export function setUpJobs() {
     try {
       await api.deleteRun(shown.id);
       await drawJobs();
-      location.hash = $("jobs-link").hidden ? "lines" : "jobs";
+      location.hash = $("jobs-link").hidden ? "ai" : "jobs";
     } catch (problem) {
       showNotice(problem);
     }

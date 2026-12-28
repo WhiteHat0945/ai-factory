@@ -8,7 +8,7 @@ import asyncio
 import secrets
 import time
 
-from . import config
+from . import assistant, config, conversation
 from .errors import AIError
 from .links import find_links, shorten_page
 from .local_ai import answer_room
@@ -48,7 +48,7 @@ def instructions(step, skills=()):
     return text
 
 
-def fit(materials, room):
+def fit(materials, room, shorten=shorten_page):
     """Cut files and pages so that they fit in `room` tokens together. Short ones stay whole
     and leave their share to the others. Returns the pieces, and the names of those cut."""
     fitted, cut = list(materials), []
@@ -63,12 +63,20 @@ def fit(materials, room):
                     "There isn't enough room left in the model for the file or page. Write a "
                     "shorter message, use fewer files or skills, or pick a model that holds more."
                 )
-            text = shorten_page(item["text"], int(len(item["text"]) * share / size))
+            text = shorten(item["text"], int(len(item["text"]) * share / size))
             fitted[index] = {**item, "text": text, "part": True}
             cut.append(item.get("name") or item["title"])
             size = tokens(text)
         room -= size
     return fitted, cut
+
+
+def fresh_assistant(kind, model):
+    """The one step of a reply by the assistant. See assistant.py for what it's told."""
+    return {
+        "worker": assistant.NAME, "instructions": "", "model": model,
+        "temperature": assistant.KINDS[kind][0], **fresh_step(),
+    }
 
 
 def build_message(run, step, previous_name, previous_output, pages=(), files=()):
@@ -135,6 +143,7 @@ class Runner:
         self.tasks = {}
         self.listeners = {}  # run id -> set of queues, one per open page
         self.one_at_a_time = asyncio.Lock()
+        self.when_done = lambda run, sent: None  # hears of every reply that got finished
 
     def start(self, line, workers, job, default_model, **extra):
         return self.start_steps(line["id"], line["name"], job, [
@@ -216,6 +225,7 @@ class Runner:
         return copy
 
     async def _work(self, run):
+        sent = None
         try:
             async with self.one_at_a_time:
                 run["status"] = "running"
@@ -225,7 +235,7 @@ class Runner:
                 previous = (None, None)
                 for index, step in enumerate(run["steps"]):
                     if step["status"] != "done":
-                        await self._step(run, index, step, *previous, pages, files, skills)
+                        sent = await self._step(run, index, step, *previous, pages, files, skills)
                     previous = (step["worker"], step["output"])
                 run["status"] = "done"
         except asyncio.CancelledError:
@@ -239,6 +249,8 @@ class Runner:
             self.live.pop(run["id"], None)
             self.tasks.pop(run["id"], None)
             self._tell_run(run)
+            if run["status"] == "done":
+                self.when_done(run, sent)
 
     def _stop(self, run, status, error):
         run["status"] = status
@@ -294,33 +306,14 @@ class Runner:
         step["status"] = "running"
         self._tell_run(run)
         started = time.monotonic()
-        system = instructions(step, skills)
         context = await self.ai.context(step["model"])
-
-        # Files and pages get the room that is left once everything else has its place.
-        cut = []
-        if pages or files:
-            bare = [{**item, "text": ""} for item in (*files, *pages)]
-            rest = build_message(
-                run, step, previous_name, previous_output, bare[len(files):], bare[:len(files)])
-            room = config.PAGE_LETTERS_CLOUD // 3
-            if context:
-                room = context - answer_room(context) - tokens(system) - tokens(rest) - 100
-            fitted, cut = fit([*files, *pages], room)
-            files, pages = fitted[:len(files)], fitted[len(files):]
-        message = build_message(run, step, previous_name, previous_output, pages, files)
-
-        # Ollama quietly drops text that doesn't fit, so warn when that looks likely.
-        if context and tokens(system) + tokens(message) > context - 300:
-            step["note"] = (
-                "This text may be too long for the model, so part of it could have been ignored."
-            )
-        elif cut:
-            step["note"] = f"Only the first part of {' and '.join(cut)} fits in this model."
+        if run.get("kind"):
+            system, messages = self._conversation(run, step, pages, files, skills, context)
+        else:
+            system, messages = self._line_message(
+                run, step, previous_name, previous_output, pages, files, skills, context)
         ended = None
-        async for kind, value in self.ai.chat(
-            step["model"], system, message, step["temperature"]
-        ):
+        async for kind, value in self.ai.chat(step["model"], system, messages, step["temperature"]):
             step.pop("waiting", None)
             if kind == "text":
                 step["output"] += value
@@ -345,3 +338,46 @@ class Runner:
             step["note"] = "The answer reached the length limit, so its end may be missing."
         step["status"] = "done"
         self._tell_run(run)
+        return system, messages
+
+    def _conversation(self, run, step, pages, files, skills, context):
+        """What the assistant reads: the chat itself, not a job description."""
+        earlier = [found for found in map(self.get, run["before"]) if found]
+        pictures = [self.store.get("picture", file["id"]) for file in files if file.get("kind") == "picture"]
+        texts = [file for file in files if file.get("kind") != "picture"]
+        system, messages, cut, whole = conversation.build(
+            run, earlier, texts, pages, [p for p in pictures if p], skills, context)
+        run["history_cut"] = not whole
+        size = tokens(system) + sum(
+            tokens(m["content"]) + conversation.PICTURE_TOKENS * len(m.get("images") or ()) for m in messages)
+        if context and size > context - 300:
+            step["note"] = "This message may be too long for the model, so part of it could have been ignored."
+        elif cut:
+            step["note"] = f"{' and '.join(cut)}: too long to read whole, so only the parts that fit your message best were used."
+        return system, messages
+
+    def _line_message(self, run, step, previous_name, previous_output, pages, files, skills, context):
+        """What one worker of a line reads."""
+        system = instructions(step, skills)
+
+        # Files and pages get the room that is left once everything else has its place.
+        cut = []
+        if pages or files:
+            bare = [{**item, "text": ""} for item in (*files, *pages)]
+            rest = build_message(
+                run, step, previous_name, previous_output, bare[len(files):], bare[:len(files)])
+            room = config.PAGE_LETTERS_CLOUD // 3
+            if context:
+                room = context - answer_room(context) - tokens(system) - tokens(rest) - 100
+            fitted, cut = fit([*files, *pages], room)
+            files, pages = fitted[:len(files)], fitted[len(files):]
+        message = build_message(run, step, previous_name, previous_output, pages, files)
+
+        # Ollama quietly drops text that doesn't fit, so warn when that looks likely.
+        if context and tokens(system) + tokens(message) > context - 300:
+            step["note"] = (
+                "This text may be too long for the model, so part of it could have been ignored."
+            )
+        elif cut:
+            step["note"] = f"Only the first part of {' and '.join(cut)} fits in this model."
+        return system, [{"role": "user", "content": message}]

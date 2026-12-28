@@ -41,6 +41,38 @@ REPLIES = {
 }
 
 
+# What the stand-in says as the assistant when a message has these words in it.
+ANSWERS = {
+    "name this conversation": "Weekend bread class",
+    "sourdough": """Sourdough rises without yeast from a packet. **Wild yeast** in the starter does the work.
+
+## What you need
+
+1. A lively starter, fed the night before
+2. Flour, water and salt
+   - Bread flour gives the best rise
+   - Use about 2% salt
+3. Time, because it rests for *12 hours*
+
+| Step | How long |
+|---|---|
+| Mix and rest | 1 hour |
+| First rise | 4 hours |
+
+More at https://example.com/bread.""",
+    "loaves": """This works out how many loaves you can bake:
+
+```python
+def loaves(flour, each=500):
+    \"\"\"How many loaves this much flour makes.\"\"\"
+    return flour // each
+
+print(loaves(2000))  # 4
+```
+
+Change `each` when your loaves are bigger.""",
+}
+
 INSTALLED = []  # models that were downloaded during a test
 PULLS = []  # the name of every download that was asked for
 KEPT = {}  # how much of a broken-off download is already here
@@ -113,7 +145,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/api/show":
-            return self.send_json(200, {"model_info": {
+            return self.send_json(200, {"capabilities": ["completion"] + ["vision"] * body["model"].startswith("qwen"),
+                                        "model_info": {
                 "general.architecture": "fake", "fake.context_length": CONTEXTS.get(body["model"], 131072)}})
         if self.path == "/api/pull":
             return self.pull(body["model"])
@@ -133,6 +166,9 @@ class Handler(BaseHTTPRequestHandler):
 
         system = body["messages"][0]["content"].split("Your step:\n")[-1]
         text = next((r for key, r in REPLIES.items() if key in system), f"Result of: {system}")
+        if "You are a helpful" in system:  # the assistant, who gets the chat itself
+            asked = body["messages"][-1]["content"]
+            text = next((r for key, r in ANSWERS.items() if key in asked), f"Answer to: {asked.split(chr(10) * 2)[-1]}")
         try:
             chunk(message={"role": "assistant", "content": "", "thinking": "hmm"})
             time.sleep(DELAY * 5)

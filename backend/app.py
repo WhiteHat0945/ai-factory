@@ -1,22 +1,23 @@
 """The web server: the JSON API under /api, and the page itself."""
 
 import asyncio
+import base64
 import json
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import config, starter
+from . import config, readers, starter
 from .chats import ChatError, Chats
 from .downloads import Downloads
 from .errors import AIError
 from .files import (
-    ATTACHMENT_BYTES, SKILL_BYTES, Attachments, FileError, Skills, download_headers, read_body,
+    SKILL_BYTES, Attachments, FileError, Skills, download_headers, read_attachment, read_body,
     split_name, to_text,
 )
 from .keys import Keys
@@ -26,7 +27,8 @@ from .models import Models
 from .phone import PhoneError, Phones
 from .runner import FINISHED, Runner
 from .schemas import (
-    KeyIn, LineIn, MessageIn, ModelIn, RedoIn, RunIn, SettingsIn, SkillIn, VersionIn, WorkerIn,
+    EditIn, KeyIn, LineIn, MessageIn, ModelIn, RedoIn, RunIn, SettingsIn, SkillIn, TitleIn, VersionIn,
+    WorkerIn,
 )
 from .store import Store
 
@@ -47,6 +49,7 @@ async def lifespan(app):
     yield
     await app.state.phones.close()
     await app.state.downloads.close()
+    await app.state.chats.close()
     await app.state.runner.close()
     await app.state.ai.close()
 
@@ -71,6 +74,7 @@ async def guard(request: Request, call_next):
 
 
 MOST_BYTES = 2_000_000  # in one request, whatever it is for
+MOST_FILE_BYTES = readers.BIGGEST + 100_000  # and when it is a file for a chat
 
 
 class Limits:
@@ -85,7 +89,8 @@ class Limits:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         length = dict(scope["headers"]).get(b"content-length", b"0")
-        if not length.isdigit() or int(length) > MOST_BYTES:
+        most = MOST_FILE_BYTES if scope["path"] == "/api/files" else MOST_BYTES
+        if not length.isdigit() or int(length) > most:
             return await JSONResponse({"detail": "That is too big to send."}, 413)(scope, receive, send)
         read = 0
 
@@ -93,7 +98,7 @@ class Limits:
             nonlocal read
             message = await receive()
             read += len(message.get("body", b""))
-            if read > MOST_BYTES:
+            if read > most:
                 raise HTTPException(413, "That is too big to send.")
             return message
 
@@ -252,9 +257,15 @@ async def download_skill(skill_id: str):
 @app.post("/api/files", status_code=201)
 async def attach_file(request: Request, filename: str):
     """A file for the next chat message. The body is the file itself."""
-    name, kind = split_name(filename)
-    text = to_text(await read_body(request, ATTACHMENT_BYTES))
-    return app.state.files.add(name, kind, text)
+    raw = await read_body(request, readers.BIGGEST)
+    return app.state.files.add(await read_attachment(filename, raw))
+
+
+@app.get("/api/files/{file_id}/picture")
+async def show_picture(file_id: str):
+    picture = find("picture", file_id)
+    return Response(base64.b64decode(picture["data"]), media_type=picture["media"], headers={
+        "Cache-Control": "private, max-age=86400", "Content-Security-Policy": "default-src 'none'; sandbox"})
 
 
 @app.delete("/api/files/{file_id}", status_code=204)
@@ -382,9 +393,15 @@ async def add_starters():
 
 # ---- Chats ----
 
+def chosen_model():
+    return app.state.store.get("settings", "main")["default_model"]
+
+
 def line_with_workers(line_id):
+    default_model = chosen_model()
+    if not line_id:
+        return None, [], default_model  # the assistant
     line = find("line", line_id)
-    default_model = app.state.store.get("settings", "main")["default_model"]
     return line, [find("worker", w) for w in line["worker_ids"]], default_model
 
 
@@ -396,6 +413,12 @@ def need_words(body):
 @app.get("/api/chats")
 async def list_chats():
     return app.state.chats.list()
+
+
+@app.get("/api/search")
+async def search_chats(q: str = Query(max_length=200)):
+    """Chats that hold these words, with the place that fits best."""
+    return app.state.chats.search(q)
 
 
 @app.post("/api/chats", status_code=201)
@@ -422,6 +445,26 @@ async def send_message(chat_id: str, body: MessageIn):
         chat, line, workers, body.text, model, body.links, body.keep_page,
         body.files, body.keep_files, body.skills,
     ))
+
+
+@app.put("/api/chats/{chat_id}/title")
+async def rename_chat(chat_id: str, body: TitleIn):
+    chats = app.state.chats
+    return chats.show(chats.rename(find("chat", chat_id), body.title))
+
+
+@app.put("/api/chats/{chat_id}/turns/{turn_id}/text", status_code=201)
+async def edit_message(chat_id: str, turn_id: str, body: EditIn):
+    """Send an earlier message again in other words. The old one is kept as a version."""
+    chats = app.state.chats
+    return chats.show(await chats.edit(find("chat", chat_id), turn_id, body.text, body.links, chosen_model()))
+
+
+@app.post("/api/chats/{chat_id}/turns/{turn_id}/again", status_code=201)
+async def answer_again(chat_id: str, turn_id: str):
+    """Another reply to the same message. The old one is kept as a version."""
+    chats = app.state.chats
+    return chats.show(await chats.regenerate(find("chat", chat_id), turn_id, chosen_model()))
 
 
 @app.post("/api/runs/{run_id}/steps/{index}/redo", status_code=201)

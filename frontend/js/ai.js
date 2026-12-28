@@ -38,7 +38,7 @@ function draw() {
   const missing = running && !company && !isInstalled(model);
   $("ai-summary").textContent = !running ? error
     : missing ? `${model} isn't installed. Download it below, or use another model.`
-      : state.ai.models.length ? "Free, and your text stays here." : "Ollama is running, but it has no models yet.";
+      : state.ai.models.length ? "Free, and your text stays here." : "There is no model here yet. Download one below.";
   $("ai-help").hidden = lost || running;
   drawModels({ use });
 }
@@ -87,7 +87,7 @@ function drawCompanies() {
     });
     part("remove").addEventListener("click", async () => {
       const sure = await confirmDelete(`Remove the ${name} key?`,
-        `Workers that use ${name} will stop until you add a key again. This doesn't cancel the key at ${name}.`,
+        `AI Factory can't use ${name} until you add a key again. This doesn't cancel the key at ${name}.`,
         "Remove key", "Keep key");
       if (!sure) return;
       try {
@@ -126,7 +126,7 @@ export function showAI(open) {
   checkAI({ companies: true });
 }
 
-// Use this model for every worker that has none of its own.
+// Use this model for every answer from now on.
 async function use(name) {
   say("");
   $("ai-next").hidden = true;

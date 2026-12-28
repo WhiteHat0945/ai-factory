@@ -4,11 +4,12 @@
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 200 800; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 200 800; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
 
-/* THE THEME: warm paper and one quiet green by day, a soft night with a moon and a few stars
-   in the dark. Colors, corners and type all live here, so a new look means changing this
+/* THE THEME: one quiet green under a morning sky with clouds by day, and under the moon and the
+   stars by night. Colors, corners and type all live here, so a new look means changing this
    block and little else. Each color is written once as light-dark(day, night).
    tests/test_theme.py checks that text is readable in both. */
 @theme {
+  --color-sky: light-dark(#d9e8f3, #10131d);        /* the top of the page, which fades into it */
   --color-page: light-dark(#faf9f6, #17181f);
   --color-side: light-dark(#f3f1eb, #1d1e27);       /* the list of chats */
   --color-card: light-dark(#ffffff, #22232d);       /* the message box, dialogs, fields */
@@ -25,6 +26,7 @@
   --color-fault: light-dark(#a32b1f, #f4aa9e);
   --color-added: light-dark(#d6ebdc, #23493a);
   --color-removed: light-dark(#f6dcd6, #5a2d2b);
+  --color-found: light-dark(#fbe7a8, #5b4a1c);      /* the words that were searched for */
 
   --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
 
@@ -42,7 +44,7 @@
 
   html { scroll-padding-top: 4rem; background: var(--color-page); }
   /* The message box sticks to the bottom, so keep focused things clear of it. */
-  html:has(#view-chat:not([hidden])) { scroll-padding-bottom: 11rem; }
+  html:has(#view-chat:not([hidden])) { scroll-padding-bottom: 10rem; }
   body { overflow-wrap: break-word; }
   h1, h2, h3 { font-weight: 600; text-wrap: balance; }
   p { text-wrap: pretty; }
@@ -70,11 +72,18 @@
   .btn-quiet { @apply inline-flex items-center gap-1.5 rounded-field px-2.5 py-1.5 text-sm font-semibold text-soft select-none hover:bg-mist hover:text-ink disabled:opacity-40; }
   .btn-icon { @apply grid size-9 shrink-0 place-items-center rounded-field text-soft hover:bg-mist hover:text-ink disabled:opacity-40; }
   .btn-icon svg { @apply size-5 fill-none stroke-current; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-icon .thick { stroke-width: 2.6; }
   .row { @apply block w-full rounded-field px-3 py-3 text-left hover:bg-mist; }
   .field { @apply block w-full rounded-field border border-edge bg-card px-3 py-2 text-ink placeholder:text-soft; }
   .field-label { @apply mb-1 block font-semibold; }
   .hint { @apply text-sm text-soft; }
   .link { @apply font-semibold text-brand-deep underline underline-offset-4; }
+
+  .line-icon { @apply size-5 shrink-0 fill-none stroke-current; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-send { @apply grid size-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand hover:bg-brand-deep disabled:opacity-50; }
+  .btn-send svg { @apply size-5 fill-none stroke-current; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .copied, [data-copied] .to-copy { display: none; }
+  [data-copied] .copied { display: block; color: var(--color-brand); }
 
   /* Where text goes: a green dot for this computer, amber when it leaves. */
   .where { @apply text-sm text-soft; }
@@ -85,12 +94,64 @@
   .where[data-outside]::before { background: var(--color-warn); }
 
   textarea.field { field-sizing: content; min-block-size: 6lh; max-block-size: 18lh; }
+  .edit-box { @apply rounded-panel border border-edge/60 bg-card p-3; }
+  .edit-box:has(textarea:focus-visible) { border-color: var(--color-brand); outline: 1px solid var(--color-brand); }
+  .edit-box textarea { @apply border-0 bg-transparent px-1 py-0; outline: none; resize: none; }
   textarea.field-short { min-block-size: 2lh; max-block-size: 8lh; }
 
   /* The message box: the text, and its few controls on the row under it. */
-  .composer { @apply rounded-panel border border-edge/60 bg-card; }
-  .composer textarea { @apply block w-full resize-none bg-transparent px-4 pt-3 pb-1 text-ink placeholder:text-soft; field-sizing: content; min-block-size: 2.6lh; max-block-size: 10lh; outline: none; }
+  .composer { @apply border border-edge/50 bg-card; border-radius: 1.5rem; }
+  .composer textarea { @apply block w-full resize-none bg-transparent px-4 pt-3 pb-1 text-ink placeholder:text-soft; field-sizing: content; min-block-size: 0; max-block-size: 9lh; outline: none; }
   .composer:has(textarea:focus-visible) { border-color: var(--color-brand); outline: 1px solid var(--color-brand); }
+
+  /* In a chat the box stays at the bottom, and the messages fade out behind it. */
+  .chat-form { @apply sticky bottom-0 z-10 mt-auto pt-1; padding-block-end: max(0.75rem, env(safe-area-inset-bottom)); }
+  [data-open] .chat-form { background: linear-gradient(transparent, var(--color-page) 1.25rem); padding-block-start: 1.25rem; }
+  .top { inset-block-start: 0; background: linear-gradient(var(--color-sky) 55%, transparent); }
+  .title-button { @apply flex min-h-10 max-w-full min-w-0 items-center gap-1 rounded-field px-2 font-semibold hover:bg-mist; }
+
+  .menu { @apply rounded-panel border border-line bg-card p-1.5 text-ink shadow-lg; }
+  .menu[popover] { position: fixed; inset: auto; margin: 0; min-inline-size: 11rem; }
+  .toast {
+    @apply pointer-events-none fixed left-1/2 z-30 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-card;
+    inset-block-end: 9.5rem; transform: translateX(-50%); visibility: hidden; opacity: 0;
+  }
+  .toast[data-shown] { visibility: visible; opacity: 1; }
+
+  /* A file: a picture as itself, anything else as its name and kind. */
+  .file-card { @apply relative flex items-center overflow-hidden rounded-field border border-line bg-card text-left; }
+  .file-card img { @apply block h-20 w-auto max-w-40 min-w-14 object-cover; }
+  #turns .file-card img { @apply h-40 max-w-full; }
+  .file-card[data-kind="document"] { @apply max-w-60 gap-2.5 py-2 pr-4 pl-3; }
+  .file-card[data-kind="document"]:has(.file-remove:not([hidden])) { @apply pr-10; }
+  .file-remove { @apply absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-ink/75 text-card hover:bg-ink; min-block-size: 0 !important; }
+  .file-remove::after { content: ""; position: absolute; inset: -0.55rem; } /* a bigger place to press */
+  .file-remove svg { @apply size-3.5 fill-none stroke-current; stroke-width: 2.6; stroke-linecap: round; }
+  .file-card progress { @apply absolute inset-x-0 bottom-0 h-1 w-full appearance-none border-0 bg-line; accent-color: var(--color-brand); }
+  .file-card progress::-webkit-progress-bar { background: var(--color-line); }
+  .file-card progress::-webkit-progress-value { background: var(--color-brand); }
+
+  /* An answer. */
+  .answer { @apply text-lg/relaxed; }
+  .answer > * + * { margin-block-start: 0.9em; }
+  .answer > :is(h3, h4, h5, h6) { margin-block-start: 1.3em; font-weight: 650; font-size: 1.12em; line-height: 1.35; }
+  .answer > :first-child { margin-block-start: 0; }
+  .answer strong { font-weight: 650; }
+  .answer :is(ul, ol) { padding-inline-start: 1.5em; list-style: disc; }
+  .answer ol { list-style: decimal; }
+  .answer li { padding-inline-start: 0.2em; }
+  .answer li + li, .answer li > :is(ul, ol, p, .code) { margin-block-start: 0.35em; }
+  .answer li::marker { color: var(--color-soft); }
+  .answer blockquote { @apply border-l-2 border-line pl-4 text-soft; }
+  .answer hr { @apply border-line; }
+  .answer a { overflow-wrap: anywhere; }
+  .answer :not(pre) > code { @apply rounded-sm bg-mist px-1.5 py-0.5 font-mono; font-size: 0.86em; }
+  .table-box { @apply overflow-x-auto; }
+  .answer table { @apply border-collapse text-base; }
+  .answer :is(th, td) { @apply border-b border-line py-2 pr-5 text-left align-top; }
+  .code { @apply overflow-hidden rounded-field border border-line bg-side; }
+  .code-top { @apply flex items-center justify-between border-b border-line pl-4 text-sm text-soft; }
+  .code pre { @apply overflow-x-auto px-4 py-3 font-mono text-sm/relaxed; tab-size: 4; }
 
   .pill { @apply rounded-full border border-line bg-card px-3.5 py-1.5 text-sm font-semibold text-ink hover:bg-mist; }
   .pill[aria-pressed="true"], .pill:has(input:checked) { @apply border-brand bg-brand text-on-brand; }
@@ -102,30 +163,37 @@
      page as a popover, so Escape, the Back gesture and a tap outside all close it. */
   .side { @apply flex-col border-line bg-side p-3 text-ink; inset: 0 auto 0 0; margin: 0; block-size: 100dvh; max-block-size: none; inline-size: min(19rem, 86vw); border-width: 0 1px 0 0; overscroll-behavior: contain; }
   .side:popover-open { display: flex; }
+  .side-group { @apply px-3 pt-4 pb-1 text-sm font-semibold text-soft; }
+  .side-group:first-child { @apply pt-1; }
+  .chat-row { @apply flex items-center rounded-field hover:bg-mist has-aria-[current=page]:bg-mist; }
+  .chat-row mark, .chat-row mark span { background: var(--color-found); color: inherit; border-radius: 0.15rem; }
+  .search { @apply block w-full rounded-full border border-line bg-card py-2 pr-3 pl-10 text-ink placeholder:text-soft; }
+  .search-icon { @apply pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 fill-none stroke-soft; stroke-width: 1.8; stroke-linecap: round; }
   .side::backdrop { background: rgb(20 19 17 / 0.45); }
   @media (width >= 64rem) {
     .side { display: flex; position: sticky; inset: 0 auto auto 0; inline-size: 17rem; flex: none; }
   }
 
-  /* ---- The night ---- */
+  /* ---- The sky ---- */
 
-  .stars, .moon { display: none; }
-  [data-theme="dark"] .stars {
-    display: block; position: absolute; inset: 0 0 auto; z-index: -1; block-size: 24rem; pointer-events: none;
-    background-image:
-      radial-gradient(circle at 12% 28%, #fff 0 1px, transparent 1.6px),
-      radial-gradient(circle at 38% 66%, #d5d9ee 0 0.8px, transparent 1.4px),
-      radial-gradient(circle at 61% 34%, #fff 0 0.9px, transparent 1.5px),
-      radial-gradient(circle at 84% 58%, #f6ecc9 0 1.1px, transparent 1.7px);
-    background-size: 21rem 14rem; opacity: 0.5; mask-image: linear-gradient(#000 30%, transparent);
+  .sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(var(--color-sky), var(--color-page) 72%); }
+  @media (width >= 64rem) { .sky { inset-inline-start: 17rem; } }
+  #sky { display: block; inline-size: 100%; block-size: 100%; }
+  #sky[data-behind] { opacity: 0.5; } /* quieter behind a conversation */
+  [data-theme="light"] #sky[data-behind] { opacity: 0.75; }
+
+  /* The sun by day, and the moon by night. */
+  .moon {
+    display: block; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #fff3c9, #fbd98a 62%, #f4c566);
+    box-shadow: 0 0 2rem 0.35rem rgb(250 214 132 / 0.55);
   }
   [data-theme="dark"] .moon {
-    display: block; inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%;
     background:
-      radial-gradient(circle at 34% 38%, #d8ceaa 0 0.24rem, transparent 0.28rem),
-      radial-gradient(circle at 62% 62%, #dbd1ae 0 0.34rem, transparent 0.38rem),
+      radial-gradient(circle at 34% 38%, #d8ceaa 0 0.26rem, transparent 0.3rem),
+      radial-gradient(circle at 62% 62%, #dbd1ae 0 0.37rem, transparent 0.41rem),
       #f0e8cb;
-    box-shadow: 0 0 1.75rem rgb(240 232 203 / 0.18);
+    box-shadow: 0 0 1.9rem rgb(240 232 203 / 0.2);
   }
 
   /* ---- A line at work ---- */
@@ -148,10 +216,10 @@
   /* Three dots, from the moment a worker has the job until its first word. */
   .dots { display: none; gap: 0.25rem; }
   .dots i { inline-size: 0.3rem; block-size: 0.3rem; border-radius: 50%; background: var(--color-soft); }
-  [data-status="running"][data-quiet] .dots { display: inline-flex; }
+  [data-status="running"][data-quiet] .dots, [data-waiting] .dots { display: inline-flex; }
 
   /* The cursor at the end of text that is still being written. */
-  .typing::after {
+  .typing:not(.answer)::after, .answer.typing > :is(p, h3, h4, h5, h6):last-child::after, .answer.typing > :is(ul, ol):last-child > li:last-child::after {
     content: ""; display: inline-block; inline-size: 2px; block-size: 1.05em; margin-inline-start: 2px;
     vertical-align: text-bottom; background: var(--color-brand);
   }
@@ -182,13 +250,16 @@
     .dots i { animation: dot 1.2s ease-in-out infinite; }
     .dots i:nth-child(2) { animation-delay: 0.15s; }
     .dots i:nth-child(3) { animation-delay: 0.3s; }
-    .typing::after { animation: blink 1s steps(2, jump-none) infinite; }
+    .typing::after, .answer.typing ::after { animation: blink 1s steps(2, jump-none) infinite; }
     [data-source="opening"] .source-bar::after, [data-source="reading"] .source-bar::after {
       transform: translateX(-100%) scaleX(0.4); animation: scan 1.4s ease-in-out infinite;
     }
     .side:popover-open { animation: slide 0.2s ease-out; }
     [data-rise] .moon { animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1); }
-    [data-rise] .stars { animation: stars 1s ease-out; }
+    #sky { transition: opacity 0.6s; }
+    .toast { transition: opacity 0.18s, visibility 0.18s; }
+    .menu:popover-open { animation: appear 0.12s ease-out; }
+    [data-found] { animation: found 2.2s ease-out; }
   }
   @keyframes busy { 50% { opacity: 0.55; } }
   @keyframes handover { from { opacity: 1; transform: translateY(-14px); } to { opacity: 1; transform: translateY(8px); } }
@@ -199,7 +270,7 @@
   @keyframes slide { from { transform: translateX(-100%); } }
   @keyframes rise { from { transform: translateY(2rem); opacity: 0; } }
   @keyframes appear { from { opacity: 0; } }
-  @keyframes stars { from { opacity: 0; } }
+  @keyframes found { 0%, 45% { background: color-mix(in srgb, var(--color-found) 55%, transparent); box-shadow: 0 0 0 0.6rem color-mix(in srgb, var(--color-found) 55%, transparent); border-radius: 0.2rem; } }
 
   ins { @apply rounded-sm bg-added px-0.5 underline decoration-1 underline-offset-2; }
   del { @apply rounded-sm bg-removed px-0.5 line-through; }

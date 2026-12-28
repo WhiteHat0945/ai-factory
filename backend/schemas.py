@@ -28,7 +28,8 @@ class RunIn(BaseModel):
 
 
 class MessageIn(BaseModel):
-    line_id: str
+    # Empty for the assistant, which answers everything. Lines from earlier versions still work.
+    line_id: str = ""
     text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40000)] = ""
     # The pages to open for this message. Nothing else is opened, so a link that is only
     # part of the text stays closed.
@@ -45,6 +46,16 @@ class RedoIn(BaseModel):
     # edit: use my text for this step. ask: let the worker change it. again: just rerun it.
     action: Literal["edit", "ask", "again"]
     text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40000)] = ""
+
+
+class EditIn(BaseModel):
+    """A message that was sent earlier, in other words."""
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40000)]
+    links: list[Annotated[str, StringConstraints(max_length=2000)]] = Field(default=[], max_length=20)
+
+
+class TitleIn(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
 
 class VersionIn(BaseModel):

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="sky">#10131D</color>
     <color name="page">#17181F</color>
     <color name="ink">#ECEAE4</color>
     <color name="soft">#B3B1B9</color>

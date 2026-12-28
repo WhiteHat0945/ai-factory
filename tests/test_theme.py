@@ -17,10 +17,10 @@ THEMES = {
 
 # Text color, the surfaces it appears on, and the contrast it needs.
 PAIRS = [
-    ("ink", ["page", "side", "card", "mist", "notice", "added", "removed"], 4.5),
-    ("soft", ["page", "side", "card", "mist"], 4.5),
-    ("brand-deep", ["page", "card", "mist", "notice"], 4.5),
-    ("fault", ["page", "side", "card", "mist"], 4.5),
+    ("ink", ["sky", "found", "page", "side", "card", "mist", "notice", "added", "removed"], 4.5),
+    ("soft", ["sky", "page", "side", "card", "mist"], 4.5),
+    ("brand-deep", ["sky", "page", "card", "mist", "notice"], 4.5),
+    ("fault", ["sky", "page", "side", "card", "mist"], 4.5),
     ("on-brand", ["brand", "brand-deep", "fault"], 4.5),
     ("card", ["ink", "soft"], 4.5),
     ("edge", ["page", "card"], 3),

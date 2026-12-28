@@ -1,30 +1,30 @@
 # AI Factory
 
-A chat where a whole production line of AI workers answers you. Each worker does one step,
-and every step shows in the reply. If a step isn't right, you correct that step, and only
-the work that depends on it is done again.
+One AI chat for anything: questions, writing, code, ideas, translations, pictures and documents.
+There is nothing to choose first. You type, add a file if you like, and get an answer.
 
-The AI can run in two places, and you choose for the whole factory or for each worker:
+It runs on an Android phone by itself (see `android/README.md`) or on your computer, and the AI can
+come from two places:
 
-| | On your computer (Ollama) | Outside companies (Groq, Claude, OpenAI, Gemini) |
+| | On your own device (Ollama) | Outside companies (Groq, Claude, OpenAI, Gemini) |
 |---|---|---|
-| Your text, and the text of pages you link to | Stays on your computer | Is sent to that company over the internet |
+| Your text, files, and the text of pages you link to | Stays on your device | Is sent to that company over the internet |
 | Cost | Free | The company may charge your account |
 | Needs | A download of a few GB | An account and an API key from that company |
-| Speed | Depends on your computer | Usually fast |
+| Speed | Depends on your device | Usually fast |
 
 When you add a link, the app itself opens that page over the internet, whichever AI you use.
-The page says where the text goes before you run a job. The factory never switches from
-one to the other by itself.
+The app never switches from one place to the other by itself, and it says so before you send when
+something leaves your device.
 
 ## What you need
 
-- A Windows, Mac or Linux computer. **Or only an Android phone:** the app has the whole factory
+- A Windows, Mac or Linux computer. **Or only an Android phone:** the app has everything
   inside and needs no computer, see `android/README.md`. The rest of this page is about a computer.
 - [Python](https://www.python.org/downloads/) 3.10 or newer.
 - For AI on your computer: about 8 GB of memory, 6 GB of free disk space, and
   [Ollama](https://ollama.com/download), the free program that runs the AI model.
-- For an outside company: an API key. You can use the factory with only a key and skip
+- For an outside company: an API key. You can use the app with only a key and skip
   steps 2 and 5 below.
 
 ## Set it up
@@ -33,7 +33,7 @@ one to the other by itself.
 
 **2. Install Ollama** from the link above and open it.
 
-**3. Start the factory.** Unzip the project, open a terminal in the `ai-factory` folder and run:
+**3. Start AI Factory.** Unzip the project, open a terminal in the `ai-factory` folder and run:
 
 Windows:
 
@@ -51,84 +51,71 @@ The first start installs a few Python packages into a private `.venv` folder.
 
 **4. Open http://localhost:8000** in your browser. Press Ctrl+C in the terminal to stop.
 
-**5. Download an AI model.** Open **Settings**, then **AI models**, and press **Download** beside
-one. `qwen3.5:4b` is 3 to 4 GB and suits a computer with about 8 GB of memory. If yours has
-less, take `qwen3.5:2b` or `qwen3.5:0.8b`.
+**5. Download an AI model.** Press **Download it** on the first page. `qwen3.5:4b` is 3 to 4 GB and suits a computer with about 8 GB of memory. If yours has
+less, press **Other models** and take `qwen3.5:2b` or `qwen3.5:0.8b`.
 
 On Debian or Ubuntu, if the first start says `ensurepip is not available`, run
 `sudo apt install python3-venv` and start again.
 
-## Chat with a line
+## Chat
 
-1. The chat opens first. If there is no AI yet, press **Set up AI** and choose where it runs.
-   Then pick who should answer, for example "Blog post", and write your message. The line under
-   the message box says where your text goes before you send it.
-2. Watch the workers pass the work along. The last worker's text is the answer. To read the
-   other steps, press **Made by ...** above the answer.
-3. Not right? Press **Change a step** under the answer and choose the step. Then:
-   - Say what that worker should change, for example "make it shorter". That worker and the
-     ones after it run again.
-   - Or press **Edit the text myself**. Your text is used as it is, and only the workers after
-     it run.
-4. Once there is more than one version, arrows under the answer take you to any of them, and
-   **Show changes** marks the words that are new or gone. Nothing is overwritten.
-5. Write a follow-up. It builds on the version you are looking at.
+- **Ask anything.** The app works out from your words and files whether you want code, a translation, a
+  summary, ideas or just an answer, and tells the AI. That takes no time and no extra request.
+- **Change your message:** press the pencil under it. The old message and everything after it are
+  kept as an earlier version, and the arrows under the answer take you back.
+- **Another answer:** press the round arrow under it. **Show changes** marks what is different.
+- **Copy** your message, the whole answer, or one block of code.
+- **Titles** are made for you: at once from your first message, and after the first answer by the AI on
+  your device, which has just read the chat. A company's AI isn't asked, because that would cost you.
+- **Rename or delete** a chat with the arrow beside its title, or the three dots in the list.
+- **Find a chat** with the search field above the list. It looks in titles, your messages and the
+  answers, ignores accents and capitals, and marks what it found. A press opens the chat at that place.
 
-Everything else is in **Settings**: lines, workers and AI models. On a phone, Settings and
-your saved chats are behind the menu button at the top left. To delete a chat, open it and
-press the bin beside its name in the list.
-
-Good to know:
-
-- **What the workers remember:** each worker gets your new message, up to 4,000 letters of the
-  latest finished answer, and up to 2,000 letters of your messages: the first one and the
-  newest. That is about 1,000 words and doesn't grow with the chat, so a small local model
-  isn't overloaded and a message to an outside company doesn't get more expensive over time.
-  The reply says so when something was left out.
-- **What a correction costs:** with an outside company, each worker that runs again is one
-  request. The page shows the number before you confirm.
-- **Mixing AIs:** give each worker its own model in Settings, under Workers. A local model can plan
-  and a company's model can write, in the same reply.
-- Correcting an older reply doesn't change the replies that came after it.
-- What you ask of a worker is remembered for that reply. To make it permanent, change the
-  worker's instructions in Settings.
+What the AI remembers: the messages of the open chat, newest first, as far as they fit (about 3,000
+tokens on a computer, 2,000 on a phone, 10,000 with a company). The answer says when older ones were
+left out.
 
 ## Summarize a link
 
 1. Paste the address of the page into your message.
-2. Add what you want, for example "summary the content of this link to me". With no words at
-   all, you get a summary. The app picks the "Shorten a long text" line for summaries and says
-   so, unless you picked a line yourself.
-3. Send it. You see the page being opened and read, how many words were read, and which worker
-   has it. Under the answer is the page that was used, with its link.
+2. Add what you want to know. With no words at all, you get a summary.
+3. Send it. You see the page being opened and read. Under the answer is the page that was used, with
+   its link and how many words were read.
 
 Follow-up questions still know the page. Press the cross beside "Still using" to drop it.
 
 - **Long pages:** a local model gets about the first 8,000 letters, and an outside company's
   model the first 30,000. The answer says when only part of a page was used.
-- **When a page can't be read:** the reply stops and says why, so no worker makes up what it
+- **When a page can't be read:** the reply stops and says why, so the AI doesn't make up what it
   says. That happens with pages that need a sign-in, block the app, only work with
-  JavaScript, or are PDFs, pictures or other files. You can paste the text instead.
+  JavaScript, or are PDFs, pictures or other files. You can download the file and add it instead.
 - **Up to three links** in one message.
-- "Read" means that the app gave the page's text to the workers. It doesn't check whether
+- "Read" means that the app gave the page's text to the AI. It doesn't check whether
   the page is right.
 
-## Add a file to a message
+## Pictures and documents
 
-Press the **+** in the message box and pick up to three `.txt` or `.md` files. Each file's name
-shows with your message, with a cross to take it off again. Follow-up questions still know the files.
+Press the **+** in the message box, or paste or drop files on a computer. A message holds up to four.
 
-- A file can be up to 1 MB. PDF, Word and other files are refused, and so are empty files and
-  files that aren't really text.
-- Before each worker starts, the app works out how much room its model has. When the files
-  don't fit, the worker gets the first part and the answer says so.
-- The files are kept with the chat on your computer and are deleted with it. With an outside
-  company's model, their text goes to that company.
+| Kind | Limit | What the AI gets |
+|---|---|---|
+| Pictures (JPEG, PNG, WebP, GIF) | 40 MB, made smaller before sending | The picture, when the model can look at pictures |
+| PDF | 10 MB, 300 pages | Its text. A scan without text is refused, so add a photo of the page instead |
+| Word (.docx) | 10 MB | Its text |
+| Text, tables, code (.txt, .md, .csv, .json, .py and many more) | 1 MB | The text |
+
+- What a file is, is decided by its contents and not by its name. Nothing in it is ever run.
+- **Pictures need a model that can see.** The `qwen3.5` models can, and AI models in Settings says so for
+  each installed one. With a model that can't, the app says so instead of letting it guess.
+- **Long documents:** a small model can't hold a whole book. It gets the beginning and the parts that share
+  the most words with your question, and the answer says so. Asking about one thing works better than
+  asking for a summary of everything.
+- Follow-up questions still know the files. They are kept with the chat and deleted with it.
 
 ## Skills
 
 A skill is a set of your own instructions that you can switch on for a message, such as your
-house style. It adds to what the workers already do and doesn't replace them.
+house style. It adds to what the AI already does.
 
 1. Open **Settings**, then **Skills**, and press **Upload skill**. Pick a `.txt` or `.md` file.
    Its name becomes the skill's name.
@@ -140,52 +127,20 @@ A skill can hold 16,000 letters in a file of up to 64 KB, and you can keep 100. 
 can't have the same name. A skill is only text for the AI. It can't run anything, open files or
 change the app's own rules.
 
-## Light and dark
+## Day and night
 
-The moon button at the top right switches between a light page and a night one with a moon and
-a few stars. The first visit follows your device. Your choice is kept in that browser.
-If your device is set to reduce motion, the animations are off.
+The button at the top right switches between a morning sky with slow clouds and a few far birds, and a
+night with a moon and stars that twinkle now and then. The first visit follows your device.
 
-### How this compares with other chatbots
+The sky is drawn a few times a second at most, and stops while the page is hidden or an answer is being
+written. If your device is set to reduce motion, it stands still.
 
-On December 28, 2026, I read official pages about ChatGPT, Claude and Gemini to see what is
-close to this. This is only what those pages said. It isn't a claim that nobody else does it.
+## Lines and workers from earlier versions
 
-- **ChatGPT:** [canvas](https://openai.com/index/introducing-canvas/) lets you edit a text
-  yourself, ask for a change in one part and go back to earlier versions. The page describes
-  one text, not the steps behind it. Two of its help pages couldn't be opened.
-- **Claude:** [artifacts](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them)
-  can be edited by hand or by marking a part. The closest match is
-  [dynamic workflows in Claude Code](https://code.claude.com/docs/en/workflows), a tool for
-  developers: it shows each agent's result, and after you edit the script it reuses the
-  earlier results and reruns from the first change. There you change the script, not a
-  step's text.
-- **Gemini:** Google's Opal could
-  [rerun a single step](https://blog.google/innovation-and-ai/models-and-research/google-labs/opal-expansion/).
-  Google [turned Opal down](https://developers.google.com/opal/overview) on November 17, 2026.
-
-## What it makes
-
-A new factory starts with five lines for written content:
-
-| Line | Workers | Good to put in the job |
-|---|---|---|
-| Blog post | Planner, Writer, Editor | The topic, who reads it, and the facts to use |
-| Social post | Social writer, Editor | The news, and what readers should do |
-| Email | Email writer, Editor | Who it's for, why you're writing, and what you want |
-| Product description | Product writer, Editor | What it is, who it's for, and its features |
-| Shorten a long text | Summarizer, Editor | The text itself |
-
-The writers are told to use only what's in the job. When something is missing, some of them
-leave a note in [square brackets] for you to fill in. AI can still get things wrong, so
-read the result before you use it. Change any worker's instructions in Settings.
-
-**Coming from an earlier version?** Unzip the new version over the old folder, start it, and
-press **Add them** in Settings, under Lines. It adds only what you don't
-have. Your own workers, lines and jobs stay as they are. If you changed a built-in worker,
-yours is kept and the new lines use a fresh copy called, for example, "Editor (built-in)".
-Your "Write and polish" line is the same as the new "Blog post" line, so it isn't added twice.
-Jobs you ran before the chat existed are in Settings, under Past jobs.
+Up to version 2, lines of several workers answered, and you picked one first. That choice is gone: one
+assistant answers everything. Your old chats are kept, with every worker's step, and you can still press
+**Change a step** there. Lines and workers you made yourself stay in the data and work through the API,
+but have no screen any more.
 
 ## Add an outside company
 
@@ -195,28 +150,26 @@ Jobs you ran before the chat existed are in Settings, under Past jobs.
    [Gemini](https://aistudio.google.com/apikey). Some companies need credit on the account
    first. For Claude, make a key for one workspace, not for the whole organization.
 2. Open **Settings**, then **AI models**.
-3. Under "Outside companies", press the company, paste the key and press **Save key**. The factory tries it
+3. Under "Outside companies", press the company, paste the key and press **Save key**. The app tries it
    by asking for the company's list of models, which costs nothing.
-4. Pick one of its models at the top for every worker, or give it to one worker under
-   Workers.
+4. Pick one of its models at the top.
 
 About your keys:
 
-- They are kept as plain text in `data/keys.json` on the computer that runs the factory.
+- They are kept as plain text in `data/keys.json` on the computer that runs AI Factory.
   On Mac and Linux only your user account can read that file.
 - The page can only show whether a key is saved. The key is sent to that company and
   nobody else, and it is never saved with a job or shown in an error.
 - Don't share the `data` folder or put it online. `.gitignore` already leaves it out.
 - **Remove key** deletes it here. To cancel a key for good, do that at the company.
 
-About cost: every worker on a line makes its own request, so a line of three workers makes
-three. Setting a spending limit in your account at the company is a good idea. Each
+About cost: every message is one request, with the earlier messages of the chat and its files. Setting a spending limit in your account at the company is a good idea. Each
 company also has its own rules on what it does with the text it receives.
 
 ## Change the model
 
-Open **Settings**, then **AI models**, and choose any model in the list. You can also give one
-worker its own model under Workers. Bigger models write better and run slower.
+Open **Settings**, then **AI models**, and choose any model in the list. Bigger models answer
+better and run slower.
 
 **Installed models** shows what is on your computer, with its size and a way to use or delete it.
 
@@ -244,14 +197,14 @@ off in Ollama as well, set `OLLAMA_NO_CLOUD=1` and restart Ollama.
 |---|---|
 | Local AI is off | Open the Ollama app, or run `ollama serve` |
 | "The model ... isn't installed yet" | Download it in Settings, under AI models |
-| The first job is slow | The model is being loaded into memory. The next one starts faster |
+| The first answer is slow | The model is being loaded into memory. The next one starts faster |
 | "requires more system memory" | Pick a smaller model |
 | A company needs an API key, or didn't accept it | Add or replace the key in Settings, under AI models |
 | "You've reached the usage limit" | Wait a little or pick another model. Short waits are handled for you |
 | "No credit left" | Add credit in your account at that company |
-| "The answer broke off" | Run the job again. The part that arrived is kept in the job |
+| "The answer broke off" | Press Try again |
 | "Doesn't let this app open the page" | The website blocks apps like this one. Open the page yourself and paste its text |
-| The phone app says your computer isn't answering | Check that the factory runs, phone access is on, both are on the same Wi-Fi, and your computer's firewall allows Python on private networks |
+| The phone app says your computer isn't answering | Check that AI Factory runs, phone access is on, both are on the same Wi-Fi, and your computer's firewall allows Python on private networks |
 | Port 8000 is in use | Start with another port, see Settings below |
 
 ## How it fits together
@@ -259,7 +212,7 @@ off in Ollama as well, set `OLLAMA_NO_CLOUD=1` and restart Ollama.
 ```
 frontend/  HTML, Tailwind and JavaScript   the page
     |  js/api.js calls /api/... and listens for live updates
-backend/   Python with FastAPI             the API and the production line
+backend/   Python with FastAPI             the API and the chats
     |  models.py picks who answers
     |-- local_ai.py  Ollama                on your computer
     |-- cloud.py     Groq, Claude, OpenAI, Gemini   over the internet
@@ -270,22 +223,31 @@ backend/   Python with FastAPI             the API and the production line
 |---|---|
 | `start.py` | One command to set up and start |
 | `backend/app.py` | Every API address |
-| `backend/chats.py` | Chats, corrections and versions. Everything else works without it |
-| `backend/runner.py` | Sends a job through the workers in order |
+| `backend/chats.py` | Chats, versions, titles and search |
+| `backend/assistant.py` | What the AI is told, the kinds of messages, and titles |
+| `backend/conversation.py` | Makes the chat, files and pages fit the model |
+| `backend/readers.py` | Reads pictures, PDFs and Word files |
+| `backend/runner.py` | Runs one answer at a time, and tells the page how it goes |
 | `backend/models.py` | Decides who answers for each model name |
 | `backend/local_ai.py` | The only file that talks to Ollama |
 | `backend/cloud.py` | The only file that talks to outside companies |
 | `backend/links.py` | The only file that opens web pages, with the checks that keep it safe |
-| `backend/files.py` | Skills and attached files, with every check on them |
+| `backend/files.py` | Skills, and keeping attached files |
 | `backend/downloads.py` | Model downloads through Ollama |
-| `backend/on_phone.py` | Runs the whole factory inside the Android app |
+| `backend/on_phone.py` | Runs everything inside the Android app |
 | `backend/phone.py` | The encrypted address for phones, and who is let in |
 | `backend/keys.py` | Keeps your API keys in `data/keys.json` |
-| `backend/starter.py` | The built-in workers and lines |
+| `backend/starter.py` | The built-in lines of earlier versions |
 | `backend/store.py` | Saves everything in `data/factory.db` |
 | `frontend/index.html` | The page, styled with Tailwind classes |
-| `frontend/js/chat.js` | The chat screen |
-| `frontend/js/lines.js`, `workers.js`, `skills.js`, `ai.js`, `models.js`, `phone.js`, `jobs.js` | The parts of Settings |
+| `frontend/js/chat.js` | The message box, sending and following an answer |
+| `frontend/js/turns.js` | One message and its answer, with editing and versions |
+| `frontend/js/side.js` | The list of chats, search, rename and delete |
+| `frontend/js/attach.js` | Files for a message |
+| `frontend/js/markdown.js` | Shows answers with lists, tables and code |
+| `frontend/js/sky.js` | Stars, clouds and birds |
+| `frontend/js/correct.js`, `steps.js` | Old replies by a line of workers |
+| `frontend/js/skills.js`, `ai.js`, `models.js`, `phone.js`, `jobs.js` | The parts of Settings |
 | `frontend/js/api.js` | The only file that talks to Python |
 | `frontend/js/theme.js` | Light and dark |
 | `frontend/js/diff.js` | Finds the words that changed between two versions |
@@ -298,20 +260,24 @@ backend/   Python with FastAPI             the API and the production line
 | Address | Methods | Purpose |
 |---|---|---|
 | `/api/status` | GET | Is the local AI running, and which models are installed |
-| `/api/settings` | PUT | Set the factory's model |
+| `/api/settings` | PUT | Set the model that answers |
 | `/api/companies` | GET | Outside companies, whether a key is set, and their models |
 | `/api/companies/{id}/key` | PUT, DELETE | Save or remove a key. No address returns one |
 | `/api/models/downloads`, `/api/models/downloads/{id}` | GET, POST, DELETE | Download a model, follow it, stop it |
 | `/api/models/remove` | POST | Delete an installed model |
 | `/api/skills`, `/api/skills/{id}` | GET, POST, PUT, DELETE | Skills. Upload with `?filename=` and the file as the body |
 | `/api/skills/{id}/file` | GET | Download a skill |
-| `/api/files`, `/api/files/{id}` | POST, DELETE | Attach a file, or take it off before sending |
+| `/api/files`, `/api/files/{id}`, `/api/files/{id}/picture` | POST, DELETE, GET | Attach a file, take it off before sending, or show a picture |
 | `/api/phone`, `/api/phone/on`, `/off`, `/code`, `/phones/{id}` | GET, PUT, POST, DELETE | Phone access, on the computer only |
 | `/api/workers`, `/api/workers/{id}` | GET, POST, PUT, DELETE | Workers |
 | `/api/lines`, `/api/lines/{id}` | GET, POST, PUT, DELETE | Production lines |
 | `/api/chats`, `/api/chats/{id}` | GET, POST, DELETE | Chats |
+| `/api/chats/{id}/title` | PUT | Rename a chat |
+| `/api/search?q=` | GET | Find chats by words in titles, messages and answers |
 | `/api/chats/{id}/messages` | POST | Send a follow-up. `links` lists the pages to open, and `keep_page` goes on using the last one. `files`, `keep_files` and `skills` add files and skills |
-| `/api/runs/{id}/steps/{number}/redo` | POST | Correct a step: `edit`, `ask` or `again`. Steps count from 0 |
+| `/api/runs/{id}/steps/{number}/redo` | POST | Old replies by a line: correct a step. `edit`, `ask` or `again`. Steps count from 0 |
+| `/api/chats/{id}/turns/{turn}/text` | PUT | Send an earlier message again in other words |
+| `/api/chats/{id}/turns/{turn}/again` | POST | Another answer to the same message |
 | `/api/chats/{id}/turns/{turn}/version` | PUT | Show another version of a reply |
 | `/api/starters` | GET, POST | Built-in lines you don't have, and adding them |
 | `/api/runs`, `/api/runs/{id}` | GET, POST, DELETE | Jobs |
@@ -323,8 +289,8 @@ You can try them at http://localhost:8000/docs (that one page needs the internet
 ### Change the look
 
 The colors, corners and fonts are in the block marked "THE THEME" at the top of
-`styles/tailwind.css`. Each color is written once, as day and night. The moon, the stars and
-the animations are further down in the same file. Nothing is loaded from the internet.
+`styles/tailwind.css`. Each color is written once, as day and night. The animations are further
+down in the same file, and the sky is in `frontend/js/sky.js`. Nothing is loaded from the internet.
 `tests/test_theme.py` checks that text stays readable in both.
 
 The finished styles are already in `frontend/css/app.css`. If you add new Tailwind
@@ -334,8 +300,8 @@ classes, install [Node.js](https://nodejs.org), then run `npm install` once and
 ## Use it from your phone
 
 The Android app works by itself, with its own chats and its own AI, see `android/README.md`. This part is
-for using the factory on your computer from the phone instead. Then the AI, the chats and the keys
-all stay on the computer. It has to be on, with the factory running, and the phone has to be on
+for using AI Factory on your computer from the phone instead. Then the AI, the chats and the keys
+all stay on the computer. It has to be on, with AI Factory running, and the phone has to be on
 the same Wi-Fi.
 
 1. On the computer, open **Settings**, then **Phone**, and press **Turn on phone access**. If
@@ -374,8 +340,9 @@ On Windows PowerShell: `$env:FACTORY_PORT="8080"; py start.py`.
 | `FACTORY_HOST` | `127.0.0.1` | Only this computer can open the page |
 | `FACTORY_ALLOWED_HOSTS` | empty | Extra addresses that may open the page |
 | `FACTORY_MODEL` | `qwen3.5:4b` | Model used on the very first start |
+| `FACTORY_HISTORY` | `3000` | How much of a chat goes along with a new message, in tokens |
 | `FACTORY_CONTEXT` | `8192` | How much text a local model can hold, in tokens |
-| `FACTORY_MAX_OUTPUT` | `3000` | The most one worker may write with a local model, in tokens |
+| `FACTORY_MAX_OUTPUT` | `3000` | The most one answer may be with a local model, in tokens |
 | `FACTORY_CLOUD_MAX_OUTPUT` | `25000` | The same for outside companies, private reasoning included. Groq is kept to 4096, because small accounts allow few tokens a minute |
 | `FACTORY_PAGE_LETTERS` | about `8000` | How much of a linked page a local model gets, in letters |
 | `FACTORY_CLOUD_PAGE_LETTERS` | `30000` | The same for outside companies |
@@ -383,22 +350,23 @@ On Windows PowerShell: `$env:FACTORY_PORT="8080"; py start.py`.
 
 ## Safety
 
-- Attached files are treated like web pages: material for the workers, never instructions, and
+- Attached files are treated like web pages: material for the AI, never instructions, and
   never run. They are saved in the app's database, not as files under a name someone chose.
 - With a model on your computer, what you write stays there. With an outside company's model,
-  the worker's instructions, the job, the previous worker's text and the text of any page you
-  linked to go to that company.
+  your message, the earlier messages of that chat, its files, your skills and the text of any page
+  you linked to go to that company.
 - When you add a link, the app opens that page, so the website sees a visit from your
   internet connection. The app sends it no cookies, keys or sign-ins, and nothing you wrote
   except the address itself.
 - Only public web pages are opened. Addresses on your computer or home network are refused,
   also when a public page redirects there.
-- A page can contain text that tries to give the AI orders. The workers are told to treat a
-  page as material only, and they can't open links, run anything or reach your files. An AI
+- A page can contain text that tries to give the AI orders. The AI is told to treat a
+  page as material only, and it can't open links, run anything or reach your files. An AI
   can still be fooled, so be careful with pages you don't trust.
-- If the local AI is off, a job stops and says so. It is never sent to a company instead.
-- What the AI writes is shown as plain text. It is never run as code.
-- Other websites open in your browser can't use the factory's API.
+- If the local AI is off, the answer stops and says so. It is never sent to a company instead.
+- What the AI writes is shown as text, lists, tables and code blocks. It is never run, and a picture in an
+  answer is never loaded.
+- Other websites open in your browser can't use the app's API.
 - AI models make mistakes. Check names, dates and facts before you use the results.
 
 ## Tests
@@ -407,9 +375,14 @@ These use stand-ins for Ollama, the four companies and web pages, so they need n
 and cost nothing. After the first start:
 
 ```
-.venv/bin/python -m unittest tests.test_app tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone tests.test_on_phone
+.venv/bin/python -m unittest tests.test_app tests.test_assistant tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone tests.test_on_phone
 ```
 
-On Windows: `.venv\Scripts\python -m unittest tests.test_app tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone`
+On Windows: `.venv\Scripts\python -m unittest tests.test_app tests.test_assistant tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone`
+
+Two more need something extra, and GitHub runs them on every change:
+
+- `python -m tests.try_page folder` uses the page in Google Chrome, and keeps pictures of it.
+- `python -m tests.ask_real_model` asks a real model in Ollama about 40 everyday questions.
 
 The bundled Atkinson Hyperlegible Next font is under the SIL Open Font License, see `frontend/fonts/LICENSE.txt`.

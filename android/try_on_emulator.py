@@ -6,6 +6,8 @@ python android/try_on_emulator.py path/to/file.apk folder-for-results
 Needs ANDROID_HOME, an emulator called "phone" and the packages in requirements.txt.
 """
 
+import base64
+import io
 import os
 import re
 import subprocess
@@ -20,14 +22,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from tests import fake_ollama  # noqa: E402
+from tests.samples import pdf, red_circle  # noqa: E402
 from tests.test_app import Factory  # noqa: E402
 
 SDK = Path(os.environ.get("ANDROID_HOME", ""))
 ADB = os.environ.get("ADB") or str(SDK / "platform-tools" / "adb")
-APP = "app.aifactory.phone"
+APP = "app.aifactory.chat"
 PORT = 8443
 COMPUTER = f"10.0.2.2:{PORT}"  # what every emulator calls the computer it runs on
-ANSWER = "The whole street smells of bread"  # how the stand-in's finished text starts
+ANSWER = "Answer to: "  # how the stand-in's text starts
+START = "What can I help with?"
 MESSAGE = "the message box"
 FILE_WORDS = "Rye is 5 dollars"
 MODEL = "qwen3.5:2b-q4_K_M"  # a real one, 1.9 GB, and the one that phones with 8 GB or more start with
@@ -115,7 +119,7 @@ def close_app():
 
 
 def open_app():
-    shell("am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    shell("am", "start", "-W", "-n", f"{APP}/app.aifactory.phone.MainActivity")
 
 
 # ---- The checks, in order. Each one starts where the one before it stopped. ----
@@ -143,57 +147,80 @@ class Trial:
             press("=Settings")
         press(f"={part}")
 
-    def ask(self, words, line=None, seconds=900):
-        """Send a message, and return all that the page shows once the answer is finished."""
-        if line:
-            if seen(screen(), "What should we write?") is None:
-                press("=New chat")
-            press(f"={line}")
+    def ask(self, words, new=False, seconds=900):
+        """Send a message, and return what the answer and all under it says once it is finished."""
+        if new and seen(screen(), START) is None:
+            press("=New chat")
+            wait_for(START)
         write(MESSAGE, words)
         press("=Send")
         return self.answer(seconds)
 
     def answer(self, seconds=900):
-        wait_for("=Stop", "=Change a step", seconds=20)
+        wait_for("=Stop", "=Answer again", seconds=20)
         until = time.monotonic() + seconds
         while True:
             nodes = screen()
             if nodes and seen(nodes, "=Stop") is None and (
-                    seen(nodes, "=Change a step") is not None or seen(nodes, "=Send") is not None):
+                    seen(nodes, "=Answer again") is not None or seen(nodes, "=Send") is not None):
                 break
             assert time.monotonic() < until, "The answer never finished"
             time.sleep(2)
-        shown = [n.get("text") or n.get("content-desc") for n in nodes]
-        shown = [text for text in shown if text]
-        print("  On the screen: " + " | ".join(shown)[:1800], flush=True)
-        assert seen(nodes, "=Change a step") is not None, f"No answer: {shown}"
-        return " ".join(shown)
+        shown = [text for text in (n.get("text") or n.get("content-desc") for n in nodes) if text]
+        print("  On the screen: " + " | ".join(shown)[:1500], flush=True)
+        assert seen(nodes, "=Answer again") is not None, f"No answer: {shown}"
+        return " ".join(shown).split("Edit your message")[-1]
+
+    def titles(self):
+        """The chats in the list."""
+        press("=Chats and settings")
+        wait_for("Rename or delete")
+        found = [n.get("text") or n.get("content-desc") for n in screen()]
+        return sorted({text for text in found if text and text.startswith("Rename or delete ")})
 
     def opens_with_no_computer(self):
-        open_app()
-        wait_for("What should we write?", seconds=180)
+        shell("cmd", "uimode", "night", "yes")
+        shell("am", "start", "-n", f"{APP}/app.aifactory.phone.MainActivity")
+        for moment in ("a", "b", "c"):
+            self.picture(f"00-splash-{moment}")
+        wait_for(START, seconds=180)
         assert seen(screen(), "Connect to your computer") is None
+        wait_for("needs an AI model")
+
+    def shows_a_light_splash_too(self):
+        close_app()
+        shell("cmd", "uimode", "night", "no")
+        shell("am", "start", "-n", f"{APP}/app.aifactory.phone.MainActivity")
+        self.picture("00-splash-light-a")
+        self.picture("00-splash-light-b")
+        wait_for(START, seconds=60)
 
     def downloads_a_real_model(self):
-        self.settings("AI models")
-        wait_for("On this phone", "phone")
-        press(f"Download {MODEL}", MODEL + ",", "=" + MODEL)
-        wait_for("%, ", "Installed", seconds=60)
-        words, _ = wait_for("Installed", "=Try again", seconds=1200)
-        assert words == "Installed", "The download failed"
-        press("Back to chat")
+        press("=Download it")
+        wait_for("Getting the AI model", seconds=60)
+        until = time.monotonic() + 1200
+        while True:
+            nodes = screen()
+            if nodes and seen(nodes, "Getting the AI model") is None and seen(nodes, "Checking the download") is None:
+                break
+            assert time.monotonic() < until, "The download never finished"
+            time.sleep(3)
+        assert seen(nodes, "needs an AI model") is None, "The download failed"
 
-    def answers_on_the_phone(self):
-        shown = self.ask("Bakery opens at 8 on Saturday. When does it open", "Quick answer")
-        assert "8" in shown.split("Reply from")[1]
+    def answers_plain_questions(self):
+        assert "26" in self.ask("How many letter in the alphabet", new=True)
+        assert "Manila" in self.ask("What is the capital of the Philippines", new=True)
+
+    def remembers_what_was_said(self):
+        self.ask("My bakery opens at 8 on Saturday", new=True)
+        assert "8" in self.ask("When does it open")
 
     def answers_without_internet(self):
         try:
             shell("svc", "wifi", "disable")
             shell("svc", "data", "disable")
             time.sleep(3)
-            shown = self.ask("Name the capital city of France", "Quick answer")
-            assert "Paris" in shown
+            assert "Paris" in self.ask("Name the capital city of France", new=True)
         finally:
             shell("svc", "wifi", "enable")
             shell("svc", "data", "enable")
@@ -201,7 +228,6 @@ class Trial:
 
     def goes_on_in_the_background(self):
         press("=New chat")
-        press("=Quick answer")
         write(MESSAGE, "Swimming lessons start on Monday")
         press("=Send")
         wait_for("=Stop", seconds=20)
@@ -220,25 +246,37 @@ class Trial:
             press("Downloads")
         press(f"={name}")  # not the small button beside it, which only shows the file
 
-    def put_file(self, name, text):
-        (self.out / name).write_text(text)
+    def put_file(self, name, content):
+        (self.out / name).write_bytes(content if isinstance(content, bytes) else content.encode())
         adb("push", str(self.out / name), f"/sdcard/Download/{name}")
         shell("content", "call", "--uri", "content://media", "--method", "scan_volume",
               "--arg", "external_primary", check=False)
 
-    def reads_a_file(self):
-        self.put_file("prices.txt", FILE_WORDS)
+    def add_file(self, name, content):
+        self.put_file(name, content)
         press("=New chat")
-        press("=Quick answer")
-        press("Attach a file")
-        press("Attach a .txt or .md file")  # a menu, because there is a skill by now
-        self.pick("prices.txt")
-        wait_for("prices.txt")
-        shown = self.ask("What does rye cost")
-        assert "5" in shown.split("Reply from")[1], "The answer isn't what the file says"
+        press("Add a file or skill", "Add a photo or file")
+        words, _ = wait_for("=Photo or file", "Show roots", f"={name}")  # a menu, when there is a skill
+        if words == "=Photo or file":
+            press("=Photo or file")
+        self.pick(name)
+        wait_for(f"Take out {name.rpartition('.')[0]}")
+
+    def reads_a_file(self):
+        self.add_file("prices.txt", FILE_WORDS)
+        assert "5" in self.ask("What does rye cost"), "The answer isn't what the file says"
+
+    def reads_a_pdf(self):
+        self.add_file("plan.pdf", pdf("Plan for the bread class", "The class starts at 10 in the big kitchen."))
+        assert "10" in self.ask("When does the class start"), "The answer isn't what the PDF says"
+
+    def looks_at_a_picture(self):
+        self.add_file("shape.png", red_circle(1600, 1200))
+        shown = self.ask("What shape and color is this").lower()
+        assert "red" in shown and "circle" in shown, "It didn't see the picture"
 
     def opens_a_real_page(self):
-        shown = self.ask("Who runs these domains https://www.iana.org/help/example-domains", "Quick answer")
+        shown = self.ask("Who runs these domains https://www.iana.org/help/example-domains", new=True)
         assert "words read" in shown, "The page wasn't read"
 
     def keeps_a_skill(self):
@@ -273,14 +311,16 @@ class Trial:
         wait_for("didn't accept your API key", seconds=40)
         press("Back to chat")
 
-    def keeps_everything_after_a_restart(self):
+    def keeps_everything_after_an_update(self):
+        """The same app is installed over itself, as a new version signed with the same key would be."""
+        before = self.titles()
+        print(f"  The chats: {before}")
         close_app()
+        adb("install", "-r", self.apk, timeout=180)
         open_app()
-        wait_for("Attach a file", seconds=120)
-        press("=Chats and settings")
-        wait_for("Bakery opens", "Name the capital")
-        shell("input", "keyevent", "KEYCODE_ESCAPE")
-        self.settings("AI models")
+        wait_for(START, seconds=120)
+        assert len(before) > 3 and self.titles() == before, "The chats changed"
+        press("=Settings")
         wait_for("Delete " + MODEL, MODEL)
 
     def can_use_a_computer_instead(self):
@@ -290,7 +330,7 @@ class Trial:
 
     def comes_back_to_the_phone(self):
         press("=Use this phone alone", "=USE THIS PHONE ALONE")
-        wait_for("Attach a file", "What should we write?", seconds=60)
+        wait_for(START, seconds=60)
 
     # ---- With a computer ----
 
@@ -309,18 +349,17 @@ class Trial:
     def pairs(self):
         write("#code", self.code())
         press("#connect")
-        wait_for("What should we write?", seconds=90)
+        wait_for("stays on this computer", seconds=90)
         assert len(self.factory.http.get("/api/phone").json()["phones"]) == 1
 
     def switches_back_and_forth(self):
         for _ in range(4):
             self.settings("AI models")
             press("=Use this phone alone")
-            wait_for("Quick answer", seconds=60)  # only the phone's own factory has this line
+            wait_for("stays on this phone", seconds=60)
             self.settings("AI models")
             press("=Use a computer")
-            wait_for("What should we write?", seconds=60)
-            assert seen(screen(), "Quick answer") is None
+            wait_for("stays on this computer", seconds=60)
 
     def chats(self):
         write(MESSAGE, "Write about our bread class")
@@ -328,11 +367,7 @@ class Trial:
         wait_for(ANSWER, seconds=60)
 
     def attaches_a_file(self):
-        self.put_file("prices.txt", FILE_WORDS)
-        press("Attach a file")
-        self.pick("prices.txt")
-        wait_for(MESSAGE)
-        wait_for("prices.txt")
+        self.add_file("prices.txt", FILE_WORDS)
         fake_ollama.SEEN.clear()
         write(MESSAGE, "What does rye cost")
         press("=Send")
@@ -383,12 +418,13 @@ class Trial:
 
     # The quick ones first, and the ones that need the model at the end.
     CHECKS = [
-        installs, opens_with_no_computer, keeps_a_skill, reaches_an_outside_company,
+        installs, opens_with_no_computer, shows_a_light_splash_too, keeps_a_skill, reaches_an_outside_company,
         can_use_a_computer_instead, refuses_another_computer, pairs, switches_back_and_forth, chats, attaches_a_file,
         stays_paired_after_a_restart, notices_the_factory_is_off, comes_back_when_the_network_does,
         asks_again_when_removed, comes_back_to_the_phone,
-        downloads_a_real_model, answers_on_the_phone, answers_without_internet,
-        goes_on_in_the_background, reads_a_file, opens_a_real_page, keeps_everything_after_a_restart,
+        downloads_a_real_model, answers_plain_questions, remembers_what_was_said, answers_without_internet,
+        goes_on_in_the_background, reads_a_file, reads_a_pdf, looks_at_a_picture, opens_a_real_page,
+        keeps_everything_after_an_update,
     ]
 
     def picture(self, name):
@@ -466,6 +502,17 @@ def main(apk, folder):
         trial.close()
         if emulator:
             adb("emu", "kill", check=False)
+    if os.environ.get("PRINT_PICTURES"):  # small, to look at from the log
+        from PIL import Image
+        for path in sorted(out.glob("*.png")):
+            if path.name[:2].isdigit():
+                small = io.BytesIO()
+                try:
+                    Image.open(path).convert("RGB").resize((540, 1200)).save(small, "JPEG", quality=60)
+                except OSError:
+                    continue
+                text = base64.b64encode(small.getvalue()).decode()
+                print(f"PICTURE {path.stem}.jpg " + " ".join(text[i:i + 4000] for i in range(0, len(text), 4000)))
     for line in re.findall(r"^.*(?:AI Factory|python\.std|FATAL).*$",
                            (out / "log.txt").read_text(errors="replace"), re.M)[-60:]:
         print(line[:300])

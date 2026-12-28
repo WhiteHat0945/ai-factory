@@ -27,7 +27,7 @@ export const sourceWords = (source) => ({
 })[source.status]();
 
 export function runWords(run) {
-  if (run.status === "queued") return "Waiting for another reply to finish";
+  if (run.status === "queued") return "Waiting for another answer to finish";
   if (run.status === "done") return `Made by ${list.format(run.steps.map((step) => step.worker))}`;
   if (run.status === "cancelled") return "You stopped this reply";
   if (run.status === "failed") return "The line stopped";

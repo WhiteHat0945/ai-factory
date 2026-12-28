@@ -7,7 +7,10 @@
   const root = document.documentElement;
   let chosen = null;
   const load = () => {
-    try { chosen = localStorage.getItem("factory-theme"); } catch { /* storage is blocked */ }
+    try {
+      // The Android app remembers it itself, because the page's address there changes.
+      chosen = window.FactoryApp?.chosen() || localStorage.getItem("factory-theme");
+    } catch { /* storage is blocked */ }
   };
   const save = () => {
     try {
@@ -20,8 +23,10 @@
   function draw() {
     const theme = ["light", "dark"].includes(chosen) ? chosen : fromDevice();
     root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#17181f" : "#faf9f6";
+    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#10131d" : "#d9e8f3";
     document.getElementById("theme-button")?.setAttribute("aria-pressed", String(theme === "dark"));
+    // The Android app gives its own bars and its splash screen the same look.
+    window.FactoryApp?.look(theme, Boolean(chosen));
   }
 
   load();
@@ -36,7 +41,8 @@
       const next = root.dataset.theme === "dark" ? "light" : "dark";
       chosen = next === fromDevice() ? null : next;
       save();
-      root.toggleAttribute("data-rise", next === "dark"); // the moon comes up once
+      root.toggleAttribute("data-rise", false);
+      requestAnimationFrame(() => root.toggleAttribute("data-rise", true)); // the sun or the moon comes up
       draw();
     });
   });

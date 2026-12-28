@@ -43,6 +43,7 @@ def settings(files, page, port, memory):
         "FACTORY_CONTEXT": "8192" if memory >= ROOMY else "4096",
         "FACTORY_MAX_OUTPUT": "2000",
         "FACTORY_PAGE_LETTERS": "6000",
+        "FACTORY_HISTORY": "2000",
     }
 
 

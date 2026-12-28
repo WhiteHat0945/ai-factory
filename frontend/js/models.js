@@ -11,16 +11,16 @@ const suggestions = [
   { name: "llama3.2:1b", size: "1.3 GB", about: "Small and quick" },
   { name: "llama3.2:3b", size: "2.0 GB", about: "A step up from the smallest" },
   { name: "qwen3.5:2b", size: "up to 3.1 GB", about: "A step up from the smallest" },
-  { name: "qwen3.5:4b", size: "up to 4.0 GB", about: "This app's usual choice, for about 8 GB of memory" },
+  { name: "qwen3.5:4b", size: "up to 4.0 GB", about: "This app's usual choice, and it can look at pictures. For about 8 GB of memory" },
 ];
 
 // For the app on a phone, where memory is short and every word takes longer.
 const phoneSuggestions = [
-  { name: "qwen3:0.6b", size: "523 MB", about: "Smallest and quickest, but it makes more mistakes" },
+  { name: "qwen3:0.6b", size: "523 MB", about: "Only for phones with little memory. It often gets facts wrong" },
   { name: "gemma3:1b", size: "806 MB", about: "Small, for phones with 6 GB of memory" },
-  { name: "qwen3.5:2b-q4_K_M", size: "1.9 GB", about: "Better answers, for phones with 8 GB of memory or more" },
+  { name: "qwen3.5:2b-q4_K_M", size: "1.9 GB", about: "Better answers, and it can look at pictures. For phones with 8 GB of memory or more" },
   { name: "llama3.2:3b", size: "2.0 GB", about: "Better answers, for phones with 8 GB of memory or more" },
-  { name: "qwen3.5:4b", size: "up to 4.0 GB", about: "Slow, for phones with 12 GB of memory or more" },
+  { name: "qwen3.5:4b", size: "up to 4.0 GB", about: "The best of these, but slower. It can look at pictures. For phones with 12 GB of memory or more" },
 ];
 
 const gb = (bytes) => (bytes >= 1e8 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
@@ -38,7 +38,7 @@ export function drawModels({ use }) {
     const { element, part } = copyTemplate("model-template");
     const used = model.name === state.ai.default_model;
     part("name").textContent = model.name;
-    part("about").textContent = [model.size && gb(model.size), model.parameters && `${model.parameters} parameters`, model.quantization]
+    part("about").textContent = [model.size && gb(model.size), model.parameters && `${model.parameters} parameters`, model.quantization, model.vision && "can look at pictures"]
       .filter(Boolean).join(", ");
     part("current").hidden = !used;
     part("use").hidden = used;

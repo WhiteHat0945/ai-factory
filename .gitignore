@@ -4,6 +4,7 @@ node_modules/
 __pycache__/
 *.pem
 *.apk
+*.pk8
 *.keystore
 *.jks
 .env*

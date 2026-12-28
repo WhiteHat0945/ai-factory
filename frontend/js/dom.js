@@ -46,7 +46,7 @@ export function confirmDelete(title, text, action = "Delete", keep = "Keep it") 
   });
 }
 
-// Behaviour shared by the worker and line editors: show errors inside the dialog,
+// Behaviour of an editor in a dialog: show errors inside it,
 // stay open until saving works, and don't lose typed text on a stray Esc or Back.
 export function setUpEditor(dialog, { onSave, onDelete }) {
   const form = dialog.querySelector("form");
@@ -101,7 +101,7 @@ function copyOldWay(text) {
   if (!copied) throw new Error("Not copied");
 }
 
-// Copy text and say so on the button for a moment.
+// Copy text, and show a check mark on the button for a moment.
 export async function copyText(button, text) {
   try {
     try {
@@ -109,11 +109,22 @@ export async function copyText(button, text) {
     } catch {
       copyOldWay(text); // some browsers inside apps only allow this
     }
-    button.textContent = "Copied";
-    setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    button.toggleAttribute("data-copied", true);
+    clearTimeout(button.copied);
+    button.copied = setTimeout(() => button.removeAttribute("data-copied"), 2000);
+    toast("Copied");
   } catch {
     showNotice("The browser didn't allow copying. Select the text and copy it yourself.");
   }
+}
+
+// A short word at the bottom of the page that something is done. It goes away by itself.
+let toasting = 0;
+export function toast(text) {
+  $("toast").textContent = text;
+  $("toast").toggleAttribute("data-shown", true);
+  clearTimeout(toasting);
+  toasting = setTimeout(() => $("toast").removeAttribute("data-shown"), 2000);
 }
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

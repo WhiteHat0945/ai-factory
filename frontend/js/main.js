@@ -4,25 +4,21 @@ import { checkAI, setUpAI, showAI } from "./ai.js";
 import { drawChat, openChat, setUpChat } from "./chat.js";
 import { $, hideNotice, showNotice } from "./dom.js";
 import { drawJobs, openJob, setUpJobs } from "./jobs.js";
-import { drawLines, setUpLines } from "./lines.js";
 import { checkPhone, setUpPhone, showPhone } from "./phone.js";
+import { setUpSky } from "./sky.js";
 import { drawSkills, setUpSkills } from "./skills.js";
 import { loadFactory } from "./state.js";
-import { drawWorkers, setUpWorkers } from "./workers.js";
 
-const views = ["chat", "lines", "workers", "skills", "ai", "phone", "jobs", "job"];
+const views = ["chat", "ai", "skills", "phone", "jobs", "job"];
 
 function drawEverything() {
-  drawLines();
-  drawWorkers();
   drawSkills();
   drawChat();
 }
 
 async function show() {
-  const [name, id] = location.hash.slice(1).split("/");
-  // "floor" is what the page with the lines was called before.
-  const view = name === "floor" ? "lines" : views.includes(name) ? name : "chat";
+  const [name, id, turn] = location.hash.slice(1).split("/");
+  const view = views.includes(name) ? name : "chat";
   const settings = view !== "chat";
   for (const other of views) $(`view-${other}`).hidden = other !== view;
   for (const part of ["settings-nav", "chat-link"]) $(part).hidden = !settings;
@@ -31,8 +27,10 @@ async function show() {
     if (link.hash === `#${view === "job" ? "jobs" : view}`) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  $("page-name").classList.toggle("sr-only", !settings);
   if (settings) {
-    $("page-title").textContent = "Settings";
+    $("page-title").hidden = true;
+    $("page-name").textContent = "Settings";
     $("settings-link").setAttribute("aria-current", "page");
     scrollTo(0, 0);
   } else $("settings-link").removeAttribute("aria-current");
@@ -40,7 +38,7 @@ async function show() {
   showAI(view === "ai");
   showPhone(view === "phone");
   try {
-    if (!settings) await openChat(id);
+    if (!settings) await openChat(id, turn);
     else await drawJobs();
     if (view === "job") await openJob(id);
   } catch (problem) {
@@ -50,11 +48,10 @@ async function show() {
 
 setUpAI({ onChange: drawEverything });
 setUpChat();
-setUpLines({ onChange: drawEverything });
-setUpWorkers({ onChange: drawEverything });
 setUpSkills({ onChange: drawEverything });
 setUpPhone();
 setUpJobs();
+setUpSky();
 $("notice-close").addEventListener("click", hideNotice);
 
 // The side list is a popover on a phone. Close it once something in it was chosen, and
@@ -63,8 +60,21 @@ const closeSide = () => { if ($("side").matches(":popover-open")) $("side").hide
 $("side").addEventListener("click", (event) => { if (event.target.closest("a")) closeSide(); });
 matchMedia("(width >= 64rem)").addEventListener("change", closeSide);
 
+// For Back in the Android app: close what lies over the page, and say whether there was anything.
+window.factoryBack = () => {
+  const dialog = document.querySelector("dialog[open]");
+  const menu = document.querySelector("#chat-menu:popover-open");
+  if (dialog) dialog.querySelector("[data-cancel], #rename-cancel, #confirm-no").click();
+  else if (menu) menu.hidePopover();
+  else if ($("side").matches(":popover-open")) closeSide();
+  else if (!$("attach-menu").hidden) document.body.click();
+  else if (!$("settings-nav").hidden) location.hash = $("chat-link").hash;
+  else return false;
+  return true;
+};
+
 try {
-  await Promise.all([loadFactory(), checkPhone()]);
+  await Promise.all([checkPhone(), loadFactory()]);
   drawEverything();
   addEventListener("hashchange", show);
   await show();
@@ -73,3 +83,5 @@ try {
   showNotice(problem);
 }
 checkAI({ companies: true });
+document.documentElement.toggleAttribute("data-ready", true);
+window.FactoryApp?.ready(); // the Android app takes its splash screen away now

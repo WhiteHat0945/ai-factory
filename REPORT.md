@@ -1,140 +1,110 @@
-# Report: skills, chat files, model downloads, and the Android app that needs no computer
+# Report: AI Factory 3, one chat for anything
 
-December 28, 2026. "Stand-in" means a small program that answers the way Ollama, a company or a
-website does. A real AI model ran only in the Android app, on an emulator. See part 4.
+December 28, 2026. "Stand-in" means a small program that answers the way Ollama or a company does.
+What ran with a real AI model is marked as such in part 4.
 
-## 1. What was added
+## 1. Summary of all changes
 
-- **Skills** (Settings, Skills): upload, view, edit, download and delete `.txt` and `.md` files. A skill
-  is switched on for a chat with the + in the message box. The app had no skills before, so this
-  is a new kind of item beside workers, and that reading of the request is easy to change.
-- **Chat files**: up to three `.txt` or `.md` files in a message, cut to fit the model when needed.
-- **Models** (Settings, AI models): installed models, downloads with live progress, stop and try again,
-  delete, and a link to Ollama's own search.
-- **Phone access** (Settings, Phone): an encrypted address with a one-time code, off by default.
-- **Android app**: the whole factory and Ollama run on the phone, with no computer. It can still use a
-  computer's factory instead. See 5 and 6.
+**One chat for anything**
+- There is no category to pick. The app works out from the words and files what kind of message it is (code,
+  sums, translation, summary, writing, ideas, explaining, a picture, or just a question). This is done with
+  rules, not with a second request to the AI, so it doesn't make answers slower.
+- **Why the alphabet question went wrong:** version 2 told the AI that it was "one worker on a production line"
+  with "your step" to do. Small models mixed that up with the question. With the same instructions, the
+  smallest model answered "How many days are in a leap year" on a test computer with "None of the steps
+  mentioned in the query are provided". The new instructions are three plain sentences with no such talk, and
+  the chat is sent as real back-and-forth messages.
+- The second photo was read this way: keep its look, with the moon beside the heading, and drop the buttons.
 
-## 2. Files
+**Chats**
+- Titles are made from the first message at once, and then by the AI on the device after its first answer.
+- Rename, delete with a question first, and a list grouped by day, with search.
+- Chats, titles, the light or dark choice, the model and the skills are kept after a restart.
 
-- **New, Python:** `backend/files.py`, `downloads.py`, `phone.py`; `tests/test_files.py`, `test_models.py`, `test_phone.py`.
-- **Changed, Python:** `backend/app.py`, `chats.py`, `config.py`, `local_ai.py`, `models.py`, `runner.py`,
-  `schemas.py`, `__main__.py`; `start.py`, `requirements.txt`, `tests/fake_ollama.py`.
-- **New, page:** `frontend/js/skills.js`, `models.js`, `phone.js`.
-- **Changed, page:** `frontend/index.html`, `frontend/css/app.css`, `styles/tailwind.css`, and `ai.js`, `api.js`,
-  `chat.js`, `dom.js`, `main.js`, `state.js` in `frontend/js`.
-- **New, Android:** everything in `android/`.
-- **New, building on GitHub:** `.github/workflows/android.yml`. **Changed:** `.gitignore`.
-- **For the app without a computer:** new `backend/on_phone.py`, `tests/test_on_phone.py`, `android/parts/`,
-  `Engine.java`, `WorkService.java`, `.github/workflows/release.yml`. Changed: `config.py`, `starter.py`,
-  `app.py`, wording in four more backend files, `phone.js`, `state.js`, `models.js`, `index.html`, and the
-  app's build files, `MainActivity.java`, `Keep.java`, `Pinned.java` and `Pairing.java`.
-- **Changed, guides:** `README.md`. New: `REPORT.md`, `android/README.md`.
+**Look**
+- New icon: the moon behind the saw-tooth roof of a factory. It is used in the app, the browser and the
+  splash screen, with a one-color version for themed icons.
+- Splash screen: the moon rises behind the roof in under a second, the name comes in, and it fades into the chat
+  as soon as the chat is ready. It never waits longer than the start itself takes. It follows light and dark.
+- Night: stars of different sizes that twinkle at random. Day: slow clouds and a few far birds.
+- The Lines and Workers screens and the row of choices are gone. Settings has AI models and Skills, and on a
+  computer also Phone.
+- Answers show headings, lists, tables and code blocks. Sums in LaTeX are shown in ordinary signs.
 
-## 3. Architecture and dependencies
+**Android**
+- The model can be downloaded from the start page with one press, with its progress.
+- Back first closes what is open (list, menu, dialog, settings) before it leaves the app.
+- Releases now have a lasting signature, so later versions install over this one and keep everything.
 
-- **On a computer, Ollama is local.** The backend talks to it on the same computer.
-- **On a phone, the app runs the same backend** with Python from Chaquopy, and starts its own Ollama as a
-  second program. Both answer only on the phone itself. Ollama is built from its own source at
-  version 0.40.26, with one small change so that Android can run it. Nothing was taken from a third party.
-- **Connecting to a computer** still works as before, encrypted and paired.
-- **One new Python package:** `cryptography`, which makes the certificate for phone access.
-- New in the Android app: Chaquopy 17.2.0, Python 3.13 and the backend's own Python packages, at fixed versions.
-  `pydantic-core` and `jiter` have no Android version on PyPI, so they are built from their source.
-- Saved data keeps its format. Skills, files, downloads and phones are new kinds of items.
+## 2. The three features
+
+1. **Edit, regenerate and copy.** Edit any earlier message, get another answer, and copy a message, an answer or a
+   block of code. Nothing is overwritten: each version keeps the messages that followed it, and arrows go
+   back and forth. A check mark and a short "Copied" confirm it.
+2. **Files.** Up to four pictures, PDFs, Word files or text files in a message, with previews and progress. The
+   contents decide what a file is. Long documents are cut to the parts that fit the question.
+3. **Search.** Finds chats by title, messages and answers, marks the words, and opens the chat at that place.
+
+## 3. Dependencies and settings
+
+- **One new package:** `pypdf` 7.4 (BSD licence), which reads the text of PDFs. It has no compiled parts. Word files
+  and everything on the page need no new package.
+- **New app id** `app.aifactory.chat`. Versions 1 and 2 were signed with keys that are gone, so Android can't
+  update them. Version 3 installs beside them, and nothing on the phone is deleted.
+- **New repository secret** `SIGNING_PASSWORD`, see `android/README.md`.
+- **New setting** `FACTORY_HISTORY`: how much of a chat goes along with a new message.
+- Saved data keeps its format. A computer that updates keeps its chats, skills, keys, lines and workers. Old
+  replies by a line of workers still show every step and can still be corrected.
+- New files: `backend/assistant.py`, `conversation.py`, `readers.py`; `frontend/js/turns.js`, `side.js`, `attach.js`,
+  `markdown.js`, `sky.js`, `correct.js`; `android/signing_key.py`; `tests/test_assistant.py`, `try_page.py`,
+  `ask_real_model.py`, `samples.py`. Removed: `frontend/js/lines.js`, `workers.js`.
 
 ## 4. Test results
 
-Automated tests: **116 run, 116 passed** (111 from before, 5 new for the phone), on Linux with Python 3.13,
-here and on GitHub. Android unit tests: 5 run, 5 passed.
-The page was also run in jsdom, a simulated browser, in a phone and a computer layout.
+GitHub runs all of this after every change. The same checks have to pass on `main` before a release is made.
 
-| Check | Result | How |
+| What | How | Result |
 |---|---|---|
-| **Skills** | | |
-| Upload a valid .txt and .md | Passed | Backend and simulated page |
-| Reject unsupported, empty and oversized files | Passed | Backend and simulated page |
-| Skills persist after a restart | Passed | Backend stopped and started again |
-| Edit, delete, download | Passed | Backend and simulated page |
-| **Chat files** | | |
-| Send a message with a file | Passed | Simulated page |
-| The model receives the right text | Passed | Read back from the Ollama stand-in |
-| Remove a file before sending | Passed | Simulated page |
-| Oversized files are handled safely | Passed | Refused over 1 MB, cut to the model's room below that |
-| **Ollama models** | | |
-| Retrieve available models from a supported source | Not possible | Ollama has no official API for its library. The app links to its search instead |
-| Search for a model | Passed in part | The app's short list filters, and the link carries the search. The real site wasn't opened |
-| Download a compatible test model | Passed | In the Android app on GitHub's emulator, from Ollama's real registry: `qwen3:0.6b` and `qwen3.5:2b-q4_K_M` |
-| Progress, installed list, select, test prompt | Passed | With a stand-in on a computer, and with the real Ollama in the Android app |
-| Connection failures, interrupted downloads, full disk, unsupported model | Passed with a stand-in | |
-| **Android** | | |
-| Compile the APK | Passed | On GitHub's own computers |
-| Signature, package name, permissions, Ollama inside, no keys or home addresses | Passed | `android/check_apk.py` |
-| APK is installable, opens with no computer | Passed | Emulator, Android 15 |
-| Download a real model, chat with it | Passed | Emulator, real `qwen3.5:2b-q4_K_M` |
-| Chat with the internet off | Passed | Emulator, real model |
-| Go on working behind another app | Passed | Emulator, real model |
-| Pick a file, and get an answer from its text | Passed | Emulator, real model |
-| Open a real web page and read it | Passed | Emulator, real model and website |
-| Upload a skill, open it, save it to the phone | Passed | Emulator |
-| Reach an outside company | Passed in part | Emulator. Groq's real address refused a made-up key, as it should. No real key was used |
-| Chats, models and settings after a restart | Passed | Emulator |
-| Use a computer instead: pair, wrong computer, chat, file, restart, lost network, removed phone | Passed | Emulator, with a stand-in for that computer's Ollama. Also switching back and forth four times |
-| Crashes or freezes in the log | None found | Emulator |
-| **The phone's own kind of APK (arm64)** | **Built, not run** | The emulator on GitHub needs the same app for another processor |
-| A real phone, other Android versions, speed | Not run | |
-| Connection code: pair, refuse another computer, refuse a wrong code, download a skill | Passed | The app's Java against the real backend, over HTTPS |
-| Android lint | Passed, with warnings | No errors. The warnings are about newer versions, and settings that older Android versions ignore |
-| **General** | | |
-| Existing tests | Passed | 76 of 76 |
-| Python lint (ruff) | 10 notes, no bug found | Style notes, and one warning about a database query built only from fixed words. Left as they are |
-| Page styles build | Passed | Tailwind |
-| Data from the version before opens | Passed | Lines, workers and an old job unchanged |
-| Real browser, real AI on a computer, Windows, Mac | Not run | Not available here |
+| Python tests | Stand-ins for Ollama and the companies | All passed |
+| The page in Google Chrome, phone and computer size | Stand-in for Ollama | 12 of 12 |
+| Everyday questions | **Real model** `qwen3.5:2b-q4_K_M` on a GitHub computer | 40 of 41 counted as right |
+| The same questions | **Real model** `qwen3:0.6b` | Many wrong, so the app warns about it |
+| The app on an emulator, Android 15 | **Real model** for everything that asks the AI | 27 of 27 |
 
-Found and fixed on the way:
+- The questions cover facts, sums, translation, code, writing, ideas, follow-ups, a long document and a picture. "How
+  many letter in the alphabet?" was answered "There are 26 letters in the English alphabet."
+- A question counts as right when the expected word is in the answer. That is a rough measure: a recipe
+  "for 10 people" counted, though the amounts hadn't been raised.
+- The wrong one was in Tagalog: asked for the capital of the Philippines, the model answered with a time of day.
+  In English it answered Manila.
+- On the emulator: install, both splash screens, downloading the model, plain questions, a follow-up,
+  answering with the internet off, going on in the background, a text file, a PDF, a picture, a web page,
+  installing the same app again over itself with everything kept, and connecting to a computer.
+- An outside company was only tested with a stand-in.
 
-- The phone address first answered every request with an error, because the web server started it in the wrong mode.
-- A skill saved from the app to the phone was called `file.bin`. It now keeps its own name.
-- Small models wrote poor texts when three workers passed work along. The phone now starts with
-  **Quick answer**, a line with one worker.
+## 5. The APK
 
-**How good the answers are:** `qwen3:0.6b` followed instructions badly. `qwen3.5:2b-q4_K_M` answered simple
-questions and questions about a file correctly, but it once changed a day of the week, and once said that a page
-didn't have the answer when it did. Check what a small model writes.
+Built on GitHub for 64-bit phones (arm64), Android 8.0 or newer, and put on the repository's **Releases** page as a test
+version. The release page names the build and the file's SHA-256. The emulator runs the x86_64 build of the same code,
+because GitHub's computers can't run the arm64 one.
 
-## 5. APK build status
+## 6. Limits, and what was not tested
 
-**Built** on December 28, 2026, by GitHub, from `.github/workflows/android.yml`: [the run](https://github.com/WhiteHat0945/ai-factory/actions/runs/52292674264).
-All its parts passed. `dl.google.com` stayed blocked on the machine where the code was written, so
-GitHub's computers, which already have Google's Android SDK, did the build.
-
-## 6. The APK
-
-- **File:** `ai-factory-debug.apk` on the Releases page, as [v2.0-test1](https://github.com/WhiteHat0945/ai-factory/releases/tag/v2.0-test1).
-- **Size:** 54,389,935 bytes. **SHA-256:** `6d4dde21189bbbf7d10d01dc35fd8f9979362eadb44548d7b1f6b1245bc374a8`
-- **Package:** `app.aifactory.phone`, for Android 8.0 (API 26) and newer on 64-bit (arm64) phones, made for Android 15 (API 35).
-- **Signed** with a debug key, so it is for testing and not for an app store.
-- The earlier v1.0-test1 only connects to a computer.
-
-## 7. Install and configure
-
-- Computer: `README.md`, "Set it up". Coming from an earlier version, unzip over the old folder.
-  The first start needs the internet once, for the new package.
-- Phone: `android/README.md`.
-
-## 8. Known limits
-
-- The whole Ollama library can't be listed or searched inside the app.
-- The app has never run on a real phone, so its speed and heat there are unknown. A phone is slower than a computer.
-- Small models make mistakes, and models that fit a phone are small.
-- Big models can be closed by Android when memory runs out.
-- Another app on the same phone could use the Ollama inside this one, but not read the chats.
-- The phone and the computer keep separate chats.
-- Once, in an earlier round on the emulator, the page came up empty after connecting to a computer. The cause
-  isn't known. It didn't happen again in more than ten later tries. Closing and opening the app is the way out.
-- An old Android System WebView may not show the page well.
-- Files and skills are `.txt` and `.md` only. Saved chats, files, skills and keys aren't encrypted by the factory. On a phone, Android keeps them away from other apps.
-- With a small local model, a long file is read only in part. The answer says so.
-- A file or page can still mislead an AI, even though the workers are told to treat it as material only.
-- Stopping a download keeps the part that arrived in Ollama's folder, so it can go on later.
+- **Not tested:** this version on a real phone. Version 2 did run on a Poco F5. Also not tested: how fast version 3
+  is there, battery use, other Android versions than 15, TalkBack, and a real key of an outside company.
+- **Old chats:** the chats and models of the installed version 2 can't be moved over. They stay in the old app.
+- **Small models make mistakes.** `qwen3.5:2b` was right on most test questions, not on all. `qwen3:0.6b` often gets
+  facts wrong, whatever it is told, so it should only be used on phones with little memory.
+- **Pictures** need a model that can see, such as `qwen3.5:2b-q4_K_M`. On a phone's processor this takes longer
+  than text. HEIC photos can't be opened. The app doesn't take photos itself.
+- **PDFs** without text (scans) are refused with a reason. Tables and layout in a PDF are lost, because only its words
+  are read.
+- **Long documents:** the model sees the parts that share words with the question. A question in other words than the
+  document's can miss the right part.
+- **Tagalog** and other languages are weaker than English with small models. See the wrong answer in part 4.
+- **"Research"** means what the model knows and the links you add. The app doesn't search the web. That would need a
+  search service with its own key.
+- **Titles by the AI** are only made with a model on the device. With an outside company, the title comes from
+  your first message, so it costs nothing extra.
+- Chats stay on the device they were made on. Moving them between a phone and a computer would need a sync
+  service or an export, and neither exists yet.

@@ -1,9 +1,8 @@
 # AI Factory for Android
 
-This app is the whole factory on your phone. **It needs no computer.** The chat, the lines of
-workers, skills, files, links and dark mode are the same as on a computer, because the app runs
-the same program. The AI runs on the phone too, through Ollama, which is inside the app. After a
-model is downloaded, it also answers without internet.
+One AI chat for anything, on your phone. **It needs no computer.** You type or add a photo, PDF, Word or
+text file, and get an answer. The AI runs on the phone too, through Ollama, which is inside the app.
+After its model is downloaded, it also answers without internet.
 
 You can add your own key for Groq, Claude, OpenAI or Gemini as well. And if you have AI Factory
 on a computer, the app can use that one instead.
@@ -19,28 +18,30 @@ on a computer, the app can use that one instead.
 
 | Model | Download | For phones with |
 |---|---|---|
-| `qwen3:0.6b` | 523 MB | 4 GB of memory. Quick, but it makes many mistakes |
+| `qwen3:0.6b` | 523 MB | 4 GB of memory. Quick, but it often gets facts wrong |
 | `gemma3:1b` | 806 MB | 6 GB |
-| `qwen3.5:2b-q4_K_M` | 1.9 GB | 8 GB or more. The app starts with this one there |
+| `qwen3.5:2b-q4_K_M` | 1.9 GB | 8 GB or more. The app starts with this one there. It can look at pictures |
 | `llama3.2:3b` | 2.0 GB | 8 GB or more |
-| `qwen3.5:4b` | up to 4.0 GB | 12 GB or more, and patience |
+| `qwen3.5:4b` | up to 4.0 GB | 12 GB or more, and patience. It can look at pictures |
 
 The memory column is a careful guess. Any other small model from ollama.com can be typed by name.
 
 ## Install it
 
-1. On the phone, download **ai-factory-debug.apk** from the repository's **Releases** page and open it.
+1. On the phone, download **ai-factory.apk** from the repository's **Releases** page and open it.
 2. Android asks whether this source may install apps. Allow it, install, and turn it off again.
 
-If an older test build is installed, remove it first, because each build has a new signature.
-**Removing the app deletes its chats, skills, keys and models from the phone.**
+**Updates:** from version 3 on, every release has the same signature. A newer one installs over the
+older one and keeps its chats, models, keys and settings.
+
+**Versions 1 and 2** had another signature that is gone, so version 3 can't replace them or take over
+their chats. It installs beside them as an app of its own. Remove the old app yourself once you don't need
+its chats any more, because that also deletes its models and frees their space.
 
 ## Start using it
 
-1. Open the app. The first start takes a little longer.
-2. Open the menu, **Settings**, then **AI models**, and download a model. Use Wi-Fi, since models are big.
-3. Go back to the chat and write a message. **Quick answer** uses one worker, so it is the
-   fastest. The other choices use two or three workers, one after the other.
+1. Open the app and press **Download it** to get the AI model. Use Wi-Fi, since models are big.
+2. Ask anything. The plus adds photos and files.
 
 You can use other apps while it works. Android then shows that AI Factory is still working.
 
@@ -56,15 +57,16 @@ choose **Use this phone alone**.
 
 | Part | What it does |
 |---|---|
-| `Engine.java` | Starts the factory once, with Python from [Chaquopy](https://chaquo.com/chaquopy/) |
+| `Engine.java` | Starts everything once, with Python from [Chaquopy](https://chaquo.com/chaquopy/) |
 | `../backend/on_phone.py` | Runs the web server and Ollama on the phone, and lets only this app in |
-| `MainActivity.java` | Shows the page, picks and saves files, and switches to a computer and back |
+| `MainActivity.java` | Shows the splash screen and the page, picks and saves files, and switches to a computer and back |
 | `WorkService.java` | Keeps an answer or a download going while another app is open |
 | `Pairing.java`, `Pinned.java`, `Keep.java` | The encrypted connection to a computer |
+| `signing_key.py` | Makes the lasting key for releases from the repository's secret |
 | `parts/build_ollama.sh` | Builds Ollama and its model runner for Android, from Ollama's own source |
 | `parts/build_wheels.sh` | Builds the two Python packages that have no Android version on PyPI |
 
-The factory listens at 127.0.0.1 on the phone, never on the network, and needs a secret that is
+The app's own server listens at 127.0.0.1 on the phone, never on the network, and needs a secret that is
 new at every start. Ollama inside the app listens there too, but it has no secret of its own.
 Another app on the same phone could find and use it, though not read your chats, which it doesn't keep.
 
@@ -89,16 +91,21 @@ to reach a computer, so add that before raising `targetSdk`.
 you press **Run workflow** under **Actions**, **Android app**. In a public repository, anyone can
 see the code, the logs and the results, so never add keys or your `data` folder.
 
-- **Python tests:** all the tests of the factory itself.
+- **Python tests:** all the tests of the program itself, a try in a real browser, and about 40 questions to a real model.
 - **Ollama** and **Python packages for Android:** built once, and kept until their files change.
 - **Build the APK:** one for phones and one for the emulator, with checks of what is inside, unit
-  tests and lint.
+  tests and lint. This APK has a throwaway signature.
 - **Try the app on an emulator:** downloads a real model and chats with it on the emulator,
   also without internet, and then tries the connection to a computer.
 
 To put a finished APK on the **Releases** page, open **Actions**, **Release the APK**, press **Run
 workflow**, and give the number at the end of the finished run's address and a version, like
-`v2.0-test2`. It takes only a run where everything passed.
+`v3.1-test1`. It takes only a run where everything passed.
+
+**The lasting signature** comes from a secret of the repository called `SIGNING_PASSWORD` (**Settings**,
+**Secrets and variables**, **Actions**): a random password of 24 letters and numbers or more. Keep a copy in a
+password manager. Whoever has it can make updates that phones accept, and without it nobody can. The
+workflow stops when the password makes another key than the one in `signed-by.txt`.
 
 ## Build it on your own computer
 

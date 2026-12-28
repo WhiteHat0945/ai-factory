@@ -3,9 +3,6 @@
 import { api } from "./api.js";
 
 export const state = {
-  workers: [],
-  lines: [],
-  missing: [], // names of built-in lines this factory doesn't have
   ai: { running: false, models: [], default_model: "", error: null },
   skills: [], // name, type and size of every skill, without its text
   here: true, // false in the phone app, where keys and phones can't be managed
@@ -14,12 +11,8 @@ export const state = {
 };
 
 export async function loadFactory() {
-  [state.workers, state.lines, state.missing, state.skills] = await Promise.all([
-    api.workers(), api.lines(), api.missingStarters(), api.skills(),
-  ]);
+  state.skills = await api.skills();
 }
-
-export const workerById = (id) => state.workers.find((worker) => worker.id === id);
 
 // ---- Models ----
 // "qwen3.5:4b" runs on this computer. "groq::llama" belongs to an outside company.
@@ -34,7 +27,7 @@ export function problemWith(models) {
   for (const model of models) {
     const company = companyOf(model);
     if (company?.key_set === false) return `${company.name} needs a key.`;
-    if (!company && !state.ai.running) return "Local AI is off.";
+    if (!company && !state.ai.running) return state.device === "phone" ? "The AI on this phone is still starting." : "Local AI is off.";
     if (!company && !isInstalled(model)) return `The model ${model} isn't installed yet.`;
   }
   return null;
@@ -85,8 +78,8 @@ export function modelChoices(chosen) {
 export const list = new Intl.ListFormat("en", { type: "conjunction" });
 
 // Where text goes when these models are used. With `count`, `models` has one entry for each
-// worker, and the sentence says how many requests outside companies will get. `plural` is
-// for a subject like "Your message and the page".
+// request, and the sentence says how many outside companies will get. `plural` is for a subject
+// like "Your message and the page".
 export function whereText(models, subject, { count = false, plural = false } = {}) {
   const outside = models.map(companyOf).filter(Boolean);
   const names = [...new Set(outside.map((company) => company.name))];

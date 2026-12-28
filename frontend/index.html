@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>AI Factory</title>
-  <meta name="description" content="A chat where a line of AI workers answers, with AI on your own device or from an outside company.">
-  <meta name="theme-color" content="#faf9f6">
+  <meta name="description" content="One AI chat for anything: questions, writing, code, pictures and documents. The AI runs on your own device, or comes from a company you choose.">
+  <meta name="theme-color" content="#d9e8f3">
   <script src="js/theme.js"></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/app.css">
@@ -16,24 +16,38 @@
 
   <!-- Saved chats and settings -->
   <aside id="side" popover class="side" aria-label="Chats and settings">
-    <p class="flex items-center gap-2.5 px-2 py-2 text-lg font-semibold"><img src="favicon.svg" alt="" width="24" height="24" class="size-6">AI Factory</p>
-    <button type="button" data-new-chat class="btn btn-plain mt-2 max-lg:hidden">New chat</button>
-    <div id="chat-search" hidden class="mt-3">
-      <label class="sr-only" for="find-chat">Find a chat by a word in its title</label>
-      <input id="find-chat" type="search" class="field py-1.5" placeholder="Find a chat" autocomplete="off">
+    <div class="flex items-center gap-2.5 px-2 py-1">
+      <img src="favicon.svg" alt="" width="28" height="28" class="size-7">
+      <p class="flex-1 text-lg font-semibold">AI Factory</p>
+      <button type="button" data-new-chat class="btn-icon" aria-label="New chat"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/><path d="M10 14l1-3 7.500-7.500 2 2L13 13z"/></svg></button>
     </div>
-    <ul id="chat-list" aria-label="Saved chats" class="mt-3 min-h-0 flex-1 space-y-0.5 overflow-y-auto"></ul>
-    <a href="#lines" id="settings-link" class="mt-2 flex min-h-11 items-center rounded-field px-3 font-semibold hover:bg-mist aria-[current=page]:bg-mist">Settings</a>
+    <div id="chat-search" hidden class="relative mt-3">
+      <label class="sr-only" for="find-chat">Search your chats</label>
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="search-icon"><circle cx="11" cy="11" r="6"/><path d="m15.500 15.500 4 4"/></svg>
+      <input id="find-chat" type="search" class="search" placeholder="Search your chats" autocomplete="off" maxlength="200" enterkeyhint="search">
+      <p id="find-status" role="status" class="sr-only"></p>
+    </div>
+    <ul id="chat-list" aria-label="Your chats" class="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto"></ul>
+    <a href="#ai" id="settings-link" class="mt-2 flex min-h-11 items-center gap-3 rounded-field px-3 font-semibold hover:bg-mist aria-[current=page]:bg-mist"><svg aria-hidden="true" viewBox="0 0 24 24" class="line-icon"><path d="M5 7h7M16 7h3M5 17h3M12 17h7"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a>
   </aside>
 
-  <div class="relative isolate flex min-h-dvh min-w-0 flex-1 flex-col">
-    <div class="stars" aria-hidden="true"></div>
+  <!-- What can be done with a chat. Opens at the button that was pressed. -->
+  <div id="chat-menu" popover="manual" role="group" aria-label="This chat" class="menu">
+    <button type="button" id="chat-rename" class="row flex items-center gap-3 py-2"><svg aria-hidden="true" viewBox="0 0 24 24" class="line-icon"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg>Rename</button>
+    <button type="button" id="chat-delete" class="row flex items-center gap-3 py-2 text-fault"><svg aria-hidden="true" viewBox="0 0 24 24" class="line-icon"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>Delete</button>
+  </div>
 
-    <header class="sticky top-0 z-20 flex min-h-14 items-center gap-1 px-2 sm:px-4 bg-page/95">
-      <button type="button" id="side-open" popovertarget="side" class="btn-icon lg:hidden" aria-label="Chats and settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <div class="relative isolate flex min-h-dvh min-w-0 flex-1 flex-col">
+    <div class="sky" aria-hidden="true"><canvas id="sky"></canvas></div>
+
+    <header class="top sticky z-20 flex min-h-14 items-center gap-1 px-2 sm:px-4">
+      <button type="button" id="side-open" popovertarget="side" class="btn-icon lg:hidden" aria-label="Chats and settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16M4 16h10"/></svg></button>
       <a href="#chat" id="chat-link" hidden class="btn-quiet min-h-11 shrink-0 whitespace-nowrap"><svg aria-hidden="true" viewBox="0 0 24 24" class="chevron"><path d="m15 6-6 6 6 6"/></svg>Back to chat</a>
-      <h1 id="page-title" class="min-w-0 flex-1 truncate px-2"></h1>
-      <button type="button" id="new-chat" data-new-chat class="btn-icon lg:hidden" aria-label="New chat"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div class="flex min-w-0 flex-1 items-center">
+        <h1 id="page-name" class="sr-only px-2"></h1>
+        <button type="button" id="page-title" hidden aria-haspopup="true" aria-expanded="false" class="title-button"><span id="title-words" class="truncate"></span><span class="sr-only">, rename or delete</span><svg aria-hidden="true" viewBox="0 0 24 24" class="chevron"><path d="m7 10 5 5 5-5"/></svg></button>
+      </div>
+      <button type="button" id="new-chat" data-new-chat class="btn-icon lg:hidden" aria-label="New chat"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/><path d="M10 14l1-3 7.500-7.500 2 2L13 13z"/></svg></button>
       <button type="button" id="theme-button" class="btn-icon" aria-label="Dark mode">
         <svg aria-hidden="true" viewBox="0 0 24 24" class="dark:hidden"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/></svg>
         <svg aria-hidden="true" viewBox="0 0 24 24" class="hidden dark:block"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/></svg>
@@ -51,88 +65,61 @@
 
       <!-- Chat -->
       <section id="view-chat" hidden class="flex flex-1 flex-col">
-        <div id="chat-empty" class="flex flex-1 flex-col justify-end gap-5 pt-8 pb-5">
+        <div id="chat-empty" class="flex flex-1 flex-col justify-end pt-8 pb-6">
           <div class="flex items-center gap-4">
             <span class="moon shrink-0" aria-hidden="true"></span>
-            <h2 class="text-2xl sm:text-3xl">What should we write?</h2>
-          </div>
-          <div id="picks">
-            <div id="line-picks" role="group" aria-label="Who should answer?" class="flex flex-wrap gap-2"></div>
-            <p id="pick-workers" class="hint mt-3"></p>
+            <h2 class="text-2xl sm:text-3xl">What can I help with?</h2>
           </div>
         </div>
 
-        <ol id="turns" class="space-y-10 pt-4 pb-10 empty:hidden" aria-label="Conversation"></ol>
+        <ol id="turns" class="space-y-9 pt-4 pb-10 empty:hidden" aria-label="Conversation"></ol>
         <p id="chat-status" role="status" class="sr-only"></p>
 
-        <form id="chat-form" class="sticky bottom-0 z-10 mt-auto bg-page pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div id="chat-fix" hidden class="mb-2 flex items-center gap-2 rounded-field bg-notice py-1 pr-1 pl-4">
-            <p id="chat-fix-text" class="min-w-0 flex-1 py-1.5"></p>
-            <a id="chat-fix-link" href="#ai" class="btn btn-plain shrink-0 py-1.5"></a>
+        <form id="chat-form" class="chat-form">
+          <div id="chat-fix" hidden class="mb-3 rounded-panel border border-line bg-card p-4">
+            <p id="chat-fix-text"></p>
+            <progress id="chat-fix-bar" hidden max="100" class="bar mt-3" aria-label="Download"></progress>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" id="chat-get" class="btn btn-main">Download it</button>
+              <a id="chat-fix-link" href="#ai" class="btn btn-plain"></a>
+            </div>
           </div>
-          <p id="chat-error" role="alert" hidden class="mb-2 text-fault"></p>
+          <p id="chat-error" role="alert" hidden class="mb-2 rounded-field bg-page px-1 text-fault"></p>
           <ul id="chat-links" aria-label="Used with your message" class="mb-2 flex flex-wrap gap-2 empty:hidden"></ul>
           <div class="composer">
+            <ul id="chat-files" aria-label="Files for your message" class="flex flex-wrap gap-2 px-3 pt-3 empty:hidden"></ul>
             <label for="chat-text" class="sr-only">Your message</label>
-            <textarea id="chat-text" maxlength="40000" rows="2" aria-describedby="chat-where" placeholder="Write a message or paste a link"></textarea>
+            <textarea id="chat-text" maxlength="40000" rows="1" aria-describedby="chat-where" placeholder="Ask anything"></textarea>
             <div class="flex items-center gap-1 px-2 pb-2">
               <div id="attach-box" class="relative">
-                <button type="button" id="attach" class="btn-icon" aria-label="Attach a file"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-                <input id="attach-input" type="file" hidden multiple accept=".txt,.md,text/plain,text/markdown">
-                <div id="attach-menu" hidden class="absolute bottom-full left-0 z-20 mb-2 max-h-72 w-64 overflow-y-auto rounded-field border border-line bg-card p-1.5 shadow-lg">
-                  <button type="button" id="attach-file" class="row py-2">Attach a .txt or .md file</button>
+                <button type="button" id="attach" class="btn-icon" aria-label="Add a photo or file"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+                <input id="attach-input" type="file" hidden multiple accept="image/*,application/pdf,.pdf,.docx,text/*,.txt,.md,.csv,.json,.html,.css,.js,.py,.java,.log,.xml,.yaml,.yml">
+                <div id="attach-menu" hidden class="menu absolute bottom-full left-0 z-20 mb-2 max-h-72 w-64 overflow-y-auto">
+                  <button type="button" id="attach-file" class="row py-2">Photo or file</button>
                   <fieldset class="mt-1 border-t border-line pt-1"><legend class="sr-only">Skills</legend><div id="attach-skills"></div></fieldset>
                 </div>
               </div>
-              <div id="chat-line-box" class="min-w-0">
-                <label for="chat-line" class="sr-only">Who should answer?</label>
-                <select id="chat-line" class="max-w-full rounded-field bg-card py-1.5 pr-1 pl-2 text-sm font-semibold text-soft hover:bg-mist"></select>
-              </div>
-              <button type="submit" id="chat-send" class="btn-icon ml-auto bg-brand text-on-brand hover:bg-brand-deep hover:text-on-brand" aria-label="Send"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-              <button type="button" id="chat-stop" hidden class="btn-icon ml-auto bg-ink text-card hover:bg-soft hover:text-card" aria-label="Stop"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg></button>
+              <button type="submit" id="chat-send" class="btn-send ml-auto" aria-label="Send"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+              <button type="button" id="chat-stop" hidden class="btn-send ml-auto" aria-label="Stop"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg></button>
             </div>
           </div>
           <p id="chat-where" class="where mt-2 px-1"></p>
-          <p id="chat-line-note" role="status" class="hint px-1 empty:hidden"></p>
         </form>
         <div id="chat-space" class="hidden sm:block sm:flex-1"></div>
       </section>
 
       <!-- Settings -->
       <nav id="settings-nav" hidden aria-label="Settings" class="mt-2 mb-6 flex flex-wrap gap-1 border-b border-line pb-2">
-        <a href="#lines" class="btn-quiet aria-[current=page]:bg-mist aria-[current=page]:text-ink">Lines</a>
-        <a href="#workers" class="btn-quiet aria-[current=page]:bg-mist aria-[current=page]:text-ink">Workers</a>
-        <a href="#skills" class="btn-quiet aria-[current=page]:bg-mist aria-[current=page]:text-ink">Skills</a>
         <a href="#ai" class="btn-quiet aria-[current=page]:bg-mist aria-[current=page]:text-ink">AI models</a>
+        <a href="#skills" class="btn-quiet aria-[current=page]:bg-mist aria-[current=page]:text-ink">Skills</a>
         <a href="#phone" id="phone-link" hidden class="btn-quiet aria-[current=page]:bg-mist aria-[current=page]:text-ink">Phone</a>
         <a href="#jobs" id="jobs-link" hidden class="btn-quiet aria-[current=page]:bg-mist aria-[current=page]:text-ink">Past jobs</a>
         <a href="/switch-place" id="switch-place" hidden class="btn-quiet"></a>
       </nav>
 
-      <section id="view-lines" hidden class="pb-12">
-        <div class="flex items-center justify-between gap-4">
-          <p class="hint">A line is a team of workers. Each one does a step and passes it on.</p>
-          <button type="button" id="new-line" class="btn btn-main shrink-0">New line</button>
-        </div>
-        <ul id="line-list" class="-mx-3 mt-4"></ul>
-        <div id="starters" hidden class="mt-6 flex flex-wrap items-center gap-3 rounded-field bg-mist px-4 py-3">
-          <p id="starters-text" class="min-w-0 flex-1 basis-60"></p>
-          <button type="button" id="add-starters" class="btn btn-plain">Add them</button>
-        </div>
-        <p id="starters-done" role="status" class="mt-4 empty:hidden"></p>
-      </section>
-
-      <section id="view-workers" hidden class="pb-12">
-        <div class="flex items-center justify-between gap-4">
-          <p class="hint">A worker does one step, the way its instructions say.</p>
-          <button type="button" id="new-worker" class="btn btn-main shrink-0">New worker</button>
-        </div>
-        <ul id="worker-list" class="-mx-3 mt-4"></ul>
-      </section>
-
       <section id="view-skills" hidden class="pb-12">
         <div class="flex items-center justify-between gap-4">
-          <p class="hint">A skill is a .txt or .md file that says how you want work done. Turn it on with the plus in the message box.</p>
+          <p class="hint">A skill is a .txt or .md file that says how you want things done. Turn it on with the plus in the message box.</p>
           <button type="button" id="skill-upload" class="btn btn-main shrink-0">Upload skill</button>
           <input id="skill-input" type="file" hidden accept=".txt,.md,text/plain,text/markdown">
         </div>
@@ -142,7 +129,7 @@
       </section>
 
       <section id="view-phone" hidden class="space-y-6 pb-12">
-        <p class="hint">Use the factory from the AI Factory app on your Android phone, on the same Wi-Fi. The connection is encrypted, and only phones you connect here get in. Don't open it to the internet.</p>
+        <p class="hint">Use AI Factory on this computer from the app on your Android phone, on the same Wi-Fi. The connection is encrypted, and only phones you connect here get in. Don't open it to the internet.</p>
         <button type="button" id="phone-switch" class="btn btn-main"></button>
         <p id="phone-message" role="alert" class="text-fault empty:hidden"></p>
         <div id="phone-on" hidden class="space-y-6">
@@ -166,7 +153,7 @@
 
       <section id="view-ai" hidden class="space-y-10 pb-12">
         <div>
-          <label for="ai-model" class="field-label">Model for every worker</label>
+          <label for="ai-model" class="field-label">Model that answers</label>
           <select id="ai-model" class="field"></select>
           <p id="ai-where" class="where mt-2"></p>
           <p id="ai-next" role="status" hidden class="mt-3 rounded-field bg-notice px-4 py-2"></p>
@@ -176,7 +163,7 @@
           <h2 id="ai-local-title" class="text-lg">On this <span data-device>computer</span></h2>
           <p id="ai-summary" class="hint mt-1"></p>
           <div id="ai-help" class="mt-3 flex flex-wrap items-center gap-3 rounded-field bg-mist p-4">
-            <p data-computer-only class="min-w-0 flex-1 basis-52">Get <a href="https://ollama.com/download" target="_blank" rel="noreferrer" class="link">Ollama</a>, a free app, on the computer that runs the factory, and open it.</p>
+            <p data-computer-only class="min-w-0 flex-1 basis-52">Get <a href="https://ollama.com/download" target="_blank" rel="noreferrer" class="link">Ollama</a>, a free app, on the computer that runs AI Factory, and open it.</p>
             <button type="button" id="ai-recheck" class="btn btn-plain">Check again</button>
           </div>
           <div id="models" class="mt-3 space-y-6">
@@ -201,7 +188,7 @@
 
         <section aria-labelledby="ai-outside-title">
           <h2 id="ai-outside-title" class="text-lg">Outside companies</h2>
-          <p class="hint mt-1">Your text goes to the company you use, and it may charge you. Your key stays on the <span data-device>computer</span> that runs the factory.</p>
+          <p class="hint mt-1">Your text goes to the company you use, and it may charge you. Your key stays on the <span data-device>computer</span> that runs AI Factory.</p>
           <ul id="company-list" class="mt-3 divide-y divide-line border-y border-line"></ul>
           <p id="ai-message" role="alert" class="mt-3 text-fault empty:hidden"></p>
         </section>
@@ -227,61 +214,6 @@
   </div>
 
   <!-- Dialogs -->
-  <dialog id="worker-dialog" class="editor" aria-labelledby="worker-dialog-title">
-    <form method="dialog" class="space-y-5">
-      <h2 id="worker-dialog-title" class="text-xl"></h2>
-      <div>
-        <label for="worker-name" class="field-label">Name</label>
-        <input id="worker-name" class="field" required maxlength="60" autocomplete="off" autofocus>
-      </div>
-      <div>
-        <label for="worker-instructions" class="field-label">What it does</label>
-        <textarea id="worker-instructions" class="field" required maxlength="8000" rows="6"></textarea>
-      </div>
-      <div>
-        <label for="worker-model" class="field-label">AI model</label>
-        <select id="worker-model" class="field"></select>
-        <p id="worker-where" class="where mt-2"></p>
-      </div>
-      <div>
-        <label for="worker-temperature" class="field-label">Creativity: <output id="worker-temperature-value" for="worker-temperature"></output></label>
-        <input id="worker-temperature" type="range" min="0" max="1.5" step="0.1" class="w-full accent-brand" aria-describedby="worker-temperature-hint">
-        <p id="worker-temperature-hint" class="hint">Low is steady, high is more varied. Some models ignore this.</p>
-      </div>
-      <p data-message role="alert" class="text-fault empty:hidden"></p>
-      <div class="flex flex-wrap justify-end gap-2">
-        <button type="button" data-delete class="btn mr-auto text-fault">Delete</button>
-        <button type="button" data-cancel class="btn btn-plain">Cancel</button>
-        <button type="submit" class="btn btn-main">Save</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="line-dialog" class="editor" aria-labelledby="line-dialog-title">
-    <form method="dialog" class="space-y-5">
-      <h2 id="line-dialog-title" class="text-xl"></h2>
-      <div>
-        <label for="line-name" class="field-label">Name</label>
-        <input id="line-name" class="field" required maxlength="60" autocomplete="off" autofocus>
-      </div>
-      <div>
-        <h3 class="field-label">Workers, in order</h3>
-        <ol id="line-steps" class="divide-y divide-line rounded-field border border-line"></ol>
-        <div class="mt-2 flex gap-2">
-          <label for="line-add" class="sr-only">Add a worker to the end</label>
-          <select id="line-add" class="field min-w-0 flex-1"></select>
-          <button type="button" id="line-add-button" class="btn btn-plain">Add</button>
-        </div>
-      </div>
-      <p data-message role="alert" class="text-fault empty:hidden"></p>
-      <div class="flex flex-wrap justify-end gap-2">
-        <button type="button" data-delete class="btn mr-auto text-fault">Delete</button>
-        <button type="button" data-cancel class="btn btn-plain">Cancel</button>
-        <button type="submit" class="btn btn-main">Save</button>
-      </div>
-    </form>
-  </dialog>
-
   <dialog id="skill-dialog" class="editor" aria-labelledby="skill-dialog-title">
     <form method="dialog" class="space-y-5">
       <h2 id="skill-dialog-title" class="text-xl">Skill</h2>
@@ -314,36 +246,89 @@
     </form>
   </dialog>
 
+  <dialog id="rename-dialog" class="editor" aria-labelledby="rename-heading">
+    <form method="dialog" class="space-y-4">
+      <h2 id="rename-heading" class="text-xl">Rename chat</h2>
+      <div>
+        <label for="rename-title" class="sr-only">Title</label>
+        <input id="rename-title" class="field" maxlength="80" autocomplete="off" autofocus enterkeyhint="done">
+        <p id="rename-problem" role="alert" class="mt-1 text-fault empty:hidden"></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="rename-cancel" class="btn btn-plain">Cancel</button>
+        <button type="submit" class="btn btn-main">Rename</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p id="toast" role="status" class="toast"></p>
+
   <!-- Pieces that JavaScript copies and fills in -->
   <template id="chat-row-template">
-    <li class="flex items-center rounded-field hover:bg-mist has-aria-[current=page]:bg-mist">
-      <a data-link class="flex min-h-10 min-w-0 flex-1 items-center px-3 py-1.5 pointer-coarse:min-h-11"><span data-title class="truncate"></span></a>
-      <button type="button" data-delete class="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+    <li class="chat-row">
+      <a data-link class="min-w-0 flex-1 px-3 py-2"><span data-title class="block truncate"></span><span data-text hidden class="hint line-clamp-2"></span><span data-when hidden class="hint block text-xs"></span></a>
+      <button type="button" data-more aria-haspopup="true" aria-expanded="false" class="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5.500 12h.01M12 12h.01M18.500 12h.01" class="thick"/></svg></button>
     </li>
+  </template>
+
+  <template id="file-card-template">
+    <div class="file-card">
+      <img data-picture alt="" hidden>
+      <svg data-icon aria-hidden="true" viewBox="0 0 24 24" class="line-icon"><path d="M7 3.500h7l4 4V20a.5.5 0 0 1-.5.5h-10.500a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5zM13.500 3.500V8H18M9.500 12.500h5M9.500 16h5"/></svg>
+      <p data-words class="min-w-0"><span data-name class="block truncate text-sm font-semibold"></span><span data-about class="hint block truncate"></span></p>
+      <button type="button" data-remove hidden class="file-remove"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <progress data-bar hidden max="100"></progress>
+    </div>
+  </template>
+
+  <template id="code-template">
+    <div class="code">
+      <div class="code-top"><span data-language></span><button type="button" data-copy class="btn-icon" aria-label="Copy the code"><svg aria-hidden="true" viewBox="0 0 24 24" class="to-copy"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h2"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="copied"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></div>
+      <pre tabindex="0"><code data-code></code></pre>
+    </div>
   </template>
 
   <template id="turn-template">
     <li>
-      <p data-text class="ml-auto w-fit max-w-[85%] rounded-panel bg-mist px-4 py-2.5 whitespace-pre-wrap"></p>
-      <p data-with hidden class="hint mt-1 text-right wrap-anywhere"></p>
-      <article class="mt-4">
+      <div data-message class="flex flex-col items-end">
+        <ul data-files aria-label="Files" class="mb-2 flex max-w-[85%] flex-wrap justify-end gap-2 empty:hidden"></ul>
+        <p data-text class="w-fit max-w-[85%] rounded-panel bg-mist px-4 py-2.5 whitespace-pre-wrap"></p>
+        <p data-with hidden class="hint mt-1 wrap-anywhere"></p>
+        <div class="-mr-1.5 flex">
+          <button type="button" data-copy-message class="btn-icon" aria-label="Copy your message"><svg aria-hidden="true" viewBox="0 0 24 24" class="to-copy"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h2"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="copied"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></button>
+          <button type="button" data-edit class="btn-icon" aria-label="Edit your message"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button>
+        </div>
+      </div>
+      <form data-editor hidden class="edit-box">
+        <textarea data-edit-text aria-label="Your message" class="field field-short" maxlength="40000"></textarea>
+        <p data-edit-hint class="hint mt-2">The messages after this one stay with the earlier version. You can go back to it with the arrows.</p>
+        <div class="mt-3 flex justify-end gap-2">
+          <button type="button" data-cancel-edit class="btn btn-plain">Cancel</button>
+          <button type="submit" data-send-edit class="btn btn-main">Send</button>
+        </div>
+      </form>
+      <article class="mt-2">
         <h2 data-line class="sr-only"></h2>
+        <p data-waiting hidden class="flex items-center gap-3 text-soft"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span data-doing></span></p>
         <details data-work>
           <summary class="-ml-1 flex w-fit max-w-full items-center gap-1 rounded-field py-1 pr-2 text-sm text-soft hover:text-ink"><svg aria-hidden="true" viewBox="0 0 24 24" class="chevron"><path d="m9 6 6 6-6 6"/></svg><span data-status class="min-w-0"></span></summary>
           <ul data-sources hidden aria-label="Pages" class="mt-2 space-y-3"></ul>
           <ol data-steps class="mt-1"></ol>
         </details>
-        <div data-answer hidden class="mt-3">
+        <div data-answer hidden>
           <p data-compared hidden class="hint mb-3"></p>
-          <p data-answer-text class="text-lg/relaxed whitespace-pre-wrap"></p>
+          <div data-answer-text class="answer"></div>
           <ul data-used hidden aria-label="Pages used" class="mt-4 space-y-2 border-l-2 border-line pl-3 text-sm"></ul>
         </div>
-        <p data-problem hidden class="mt-3 text-fault"></p>
-        <div data-tools class="mt-3 -ml-2.5 flex flex-wrap items-center gap-1">
+        <p data-notes hidden class="hint mt-3"></p>
+        <p data-stopped hidden class="hint mt-2">You stopped this answer.</p>
+        <p data-problem hidden class="mt-2 text-fault"></p>
+        <div data-tools class="mt-1 -ml-2 flex flex-wrap items-center">
+          <button type="button" data-copy class="btn-icon" aria-label="Copy the answer"><svg aria-hidden="true" viewBox="0 0 24 24" class="to-copy"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h2"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="copied"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></button>
+          <button type="button" data-regenerate class="btn-icon" aria-label="Answer again"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v3.500h-3.500"/></svg></button>
           <button type="button" data-again class="btn-quiet"></button>
-          <button type="button" data-copy class="btn-quiet">Copy</button>
           <button type="button" data-change class="btn-quiet">Change a step</button>
-          <div data-versions hidden class="flex flex-wrap items-center gap-1">
+          <div data-versions hidden class="flex flex-wrap items-center">
             <button type="button" data-earlier class="btn-icon" aria-label="Earlier version"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
             <p data-version class="text-sm text-soft"></p>
             <button type="button" data-later class="btn-icon" aria-label="Later version"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -434,7 +419,7 @@
     <li>
       <details>
         <summary class="flex min-h-11 items-center gap-2 py-2"><svg aria-hidden="true" viewBox="0 0 24 24" class="chevron"><path d="m9 6 6 6-6 6"/></svg><h3 data-name></h3><span data-state role="status" class="ml-auto text-right text-sm text-soft"></span></summary>
-        <p data-elsewhere hidden class="hint pb-4 pl-6">Add or remove keys on the computer that runs the factory.</p>
+        <p data-elsewhere hidden class="hint pb-4 pl-6">Add or remove keys on the computer that runs AI Factory.</p>
         <form class="pb-4 pl-6">
           <label data-label class="field-label text-sm"></label>
           <div class="flex flex-wrap gap-2">
@@ -480,15 +465,7 @@
     </li>
   </template>
 
-  <template id="step-template">
-    <li class="flex items-center pl-3">
-      <span data-name class="min-w-0 flex-1"></span>
-      <button type="button" data-up class="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></svg></button>
-      <button type="button" data-down class="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></svg></button>
-      <button type="button" data-remove class="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    </li>
-  </template>
 
-  <noscript><p class="p-6">AI Factory needs JavaScript to talk to its Python backend.</p></noscript>
+  <noscript><p class="p-6">AI Factory needs JavaScript.</p></noscript>
 </body>
 </html>
