@@ -1,0 +1,10 @@
+.venv/
+data/
+node_modules/
+__pycache__/
+*.pem
+*.apk
+*.keystore
+*.jks
+.env*
+emulator-results/

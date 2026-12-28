@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/page">
+
+    <FrameLayout
+        android:id="@+id/web_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <ScrollView
+        android:id="@+id/pair"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView style="@style/Title" android:accessibilityHeading="true" android:text="@string/pair_title" />
+            <TextView style="@style/Words" android:text="@string/pair_text" />
+
+            <EditText
+                android:id="@+id/address"
+                style="@style/Field"
+                android:hint="@string/pair_address"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:maxLength="260" />
+
+            <EditText
+                android:id="@+id/code"
+                style="@style/Field"
+                android:hint="@string/pair_code"
+                android:imeOptions="actionDone"
+                android:importantForAutofill="no"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="40" />
+
+            <TextView
+                android:id="@+id/pair_problem"
+                style="@style/Words"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/fault"
+                android:visibility="gone" />
+
+            <Button android:id="@+id/connect" style="@style/Main" android:text="@string/pair_button" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/offline"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/page"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <TextView style="@style/Title" android:accessibilityHeading="true" android:text="@string/offline_title" />
+        <TextView android:id="@+id/offline_text" style="@style/Words" android:text="@string/offline_text" />
+        <Button android:id="@+id/retry" style="@style/Main" android:text="@string/retry" />
+        <Button android:id="@+id/other" style="@style/Quiet" android:text="@string/other_computer" />
+    </LinearLayout>
+</FrameLayout>

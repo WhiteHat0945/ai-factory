@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Never use plain http, and trust no certificate by default. The app then checks the one
+     certificate it was paired with by itself, in Pinned.java and MainActivity.java. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors />
+    </base-config>
+</network-security-config>

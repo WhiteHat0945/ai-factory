@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#17181F</color>
+    <color name="ink">#ECEAE4</color>
+    <color name="soft">#B3B1B9</color>
+    <color name="brand">#A5CFC1</color>
+    <color name="on_brand">#14201C</color>
+    <color name="fault">#F4AA9E</color>
+    <bool name="light_bars">false</bool>
+</resources>

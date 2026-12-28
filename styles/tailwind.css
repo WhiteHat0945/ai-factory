@@ -1,0 +1,206 @@
+@import "tailwindcss" source("../frontend");
+
+/* Fonts are bundled, so the page works without the internet. */
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 200 800; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 200 800; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+
+/* THE THEME: warm paper and one quiet green by day, a soft night with a moon and a few stars
+   in the dark. Colors, corners and type all live here, so a new look means changing this
+   block and little else. Each color is written once as light-dark(day, night).
+   tests/test_theme.py checks that text is readable in both. */
+@theme {
+  --color-page: light-dark(#faf9f6, #17181f);
+  --color-side: light-dark(#f3f1eb, #1d1e27);       /* the list of chats */
+  --color-card: light-dark(#ffffff, #22232d);       /* the message box, dialogs, fields */
+  --color-mist: light-dark(#eeebe3, #2c2e3a);       /* your messages, and what is chosen */
+  --color-line: light-dark(#e3dfd5, #393b4a);
+  --color-edge: light-dark(#8a8478, #858aa5);       /* outline of fields */
+  --color-brand: light-dark(#2b5f52, #a5cfc1);
+  --color-brand-deep: light-dark(#1f4a3f, #c4e3d9);
+  --color-on-brand: light-dark(#ffffff, #14201c);   /* text on brand and on fault */
+  --color-ink: light-dark(#24221e, #eceae4);
+  --color-soft: light-dark(#645f56, #b3b1b9);
+  --color-warn: light-dark(#a8690f, #e6b963);       /* the dot for text that leaves this computer */
+  --color-notice: light-dark(#f7edd6, #3b3323);
+  --color-fault: light-dark(#a32b1f, #f4aa9e);
+  --color-added: light-dark(#d6ebdc, #23493a);
+  --color-removed: light-dark(#f6dcd6, #5a2d2b);
+
+  --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-field: 0.625rem;
+  --radius-panel: 1rem;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@layer base {
+  /* js/theme.js puts data-theme here: the reader's choice, or else the device's setting. */
+  :root { color-scheme: light dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+
+  html { scroll-padding-top: 4rem; background: var(--color-page); }
+  /* The message box sticks to the bottom, so keep focused things clear of it. */
+  html:has(#view-chat:not([hidden])) { scroll-padding-bottom: 11rem; }
+  body { overflow-wrap: break-word; }
+  h1, h2, h3 { font-weight: 600; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  [hidden] { display: none !important; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+  /* Fingers need bigger targets than a mouse pointer. */
+  @media (pointer: coarse) {
+    button, select, summary, nav a, input:not([type="range"], [type="radio"]) { min-block-size: 44px; }
+    .btn-icon { min-inline-size: 44px; }
+  }
+
+  dialog:modal { overscroll-behavior: contain; }
+  dialog::backdrop { background: rgb(20 19 17 / 0.5); overflow: hidden; overscroll-behavior: contain; }
+}
+
+@layer components {
+  .btn { @apply inline-flex max-w-full items-center justify-center gap-2 rounded-field px-4 py-2 font-semibold select-none disabled:opacity-50; }
+  .btn-main { @apply bg-brand text-on-brand hover:bg-brand-deep; }
+  .btn-plain { @apply border border-line bg-card text-ink hover:bg-mist; }
+  .btn-fault { @apply bg-fault text-on-brand hover:brightness-90; }
+  .btn-quiet { @apply inline-flex items-center gap-1.5 rounded-field px-2.5 py-1.5 text-sm font-semibold text-soft select-none hover:bg-mist hover:text-ink disabled:opacity-40; }
+  .btn-icon { @apply grid size-9 shrink-0 place-items-center rounded-field text-soft hover:bg-mist hover:text-ink disabled:opacity-40; }
+  .btn-icon svg { @apply size-5 fill-none stroke-current; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .row { @apply block w-full rounded-field px-3 py-3 text-left hover:bg-mist; }
+  .field { @apply block w-full rounded-field border border-edge bg-card px-3 py-2 text-ink placeholder:text-soft; }
+  .field-label { @apply mb-1 block font-semibold; }
+  .hint { @apply text-sm text-soft; }
+  .link { @apply font-semibold text-brand-deep underline underline-offset-4; }
+
+  /* Where text goes: a green dot for this computer, amber when it leaves. */
+  .where { @apply text-sm text-soft; }
+  .where::before {
+    content: ""; display: inline-block; inline-size: 0.5rem; block-size: 0.5rem; margin-inline-end: 0.45rem;
+    border-radius: 50%; background: var(--color-brand);
+  }
+  .where[data-outside]::before { background: var(--color-warn); }
+
+  textarea.field { field-sizing: content; min-block-size: 6lh; max-block-size: 18lh; }
+  textarea.field-short { min-block-size: 2lh; max-block-size: 8lh; }
+
+  /* The message box: the text, and its few controls on the row under it. */
+  .composer { @apply rounded-panel border border-edge/60 bg-card; }
+  .composer textarea { @apply block w-full resize-none bg-transparent px-4 pt-3 pb-1 text-ink placeholder:text-soft; field-sizing: content; min-block-size: 2.6lh; max-block-size: 10lh; outline: none; }
+  .composer:has(textarea:focus-visible) { border-color: var(--color-brand); outline: 1px solid var(--color-brand); }
+
+  .pill { @apply rounded-full border border-line bg-card px-3.5 py-1.5 text-sm font-semibold text-ink hover:bg-mist; }
+  .pill[aria-pressed="true"], .pill:has(input:checked) { @apply border-brand bg-brand text-on-brand; }
+  .pill:has(input:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+  .editor { @apply m-auto max-h-[calc(100dvh-1.5rem)] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto rounded-panel border border-line bg-card p-5 text-ink sm:p-6; }
+
+  /* The list of chats. On a computer it is always there. On a phone it slides in over the
+     page as a popover, so Escape, the Back gesture and a tap outside all close it. */
+  .side { @apply flex-col border-line bg-side p-3 text-ink; inset: 0 auto 0 0; margin: 0; block-size: 100dvh; max-block-size: none; inline-size: min(19rem, 86vw); border-width: 0 1px 0 0; overscroll-behavior: contain; }
+  .side:popover-open { display: flex; }
+  .side::backdrop { background: rgb(20 19 17 / 0.45); }
+  @media (width >= 64rem) {
+    .side { display: flex; position: sticky; inset: 0 auto auto 0; inline-size: 17rem; flex: none; }
+  }
+
+  /* ---- The night ---- */
+
+  .stars, .moon { display: none; }
+  [data-theme="dark"] .stars {
+    display: block; position: absolute; inset: 0 0 auto; z-index: -1; block-size: 24rem; pointer-events: none;
+    background-image:
+      radial-gradient(circle at 12% 28%, #fff 0 1px, transparent 1.6px),
+      radial-gradient(circle at 38% 66%, #d5d9ee 0 0.8px, transparent 1.4px),
+      radial-gradient(circle at 61% 34%, #fff 0 0.9px, transparent 1.5px),
+      radial-gradient(circle at 84% 58%, #f6ecc9 0 1.1px, transparent 1.7px);
+    background-size: 21rem 14rem; opacity: 0.5; mask-image: linear-gradient(#000 30%, transparent);
+  }
+  [data-theme="dark"] .moon {
+    display: block; inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%;
+    background:
+      radial-gradient(circle at 34% 38%, #d8ceaa 0 0.24rem, transparent 0.28rem),
+      radial-gradient(circle at 62% 62%, #dbd1ae 0 0.34rem, transparent 0.38rem),
+      #f0e8cb;
+    box-shadow: 0 0 1.75rem rgb(240 232 203 / 0.18);
+  }
+
+  /* ---- A line at work ---- */
+
+  /* A worker's number, and the thread that carries work down to the next one. */
+  .number {
+    position: relative; z-index: 1; display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem;
+    border-radius: 50%; border: 1.5px solid var(--color-line); background: var(--color-page); color: var(--color-soft);
+    font-size: 0.8125rem; font-weight: 600; line-height: 1;
+  }
+  [data-status="running"] > .belt > .number { border-color: var(--color-brand); color: var(--color-brand-deep); }
+  [data-status="done"] > .belt > .number { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
+  [data-status="failed"] > .belt > .number { border-color: var(--color-fault); background: var(--color-fault); color: var(--color-on-brand); }
+  .belt { position: relative; display: flex; justify-content: center; align-items: start; padding-block-start: 0.6rem; }
+  .belt::before { content: ""; position: absolute; inset: 0 auto 0 calc(50% - 0.75px); inline-size: 1.5px; background: var(--color-line); }
+  li:first-child > .belt::before { inset-block-start: 0.6rem; }
+  li:last-child > .belt::before { inset-block-end: auto; block-size: 0.6rem; }
+  li:only-child > .belt::before { content: none; }
+
+  /* Three dots, from the moment a worker has the job until its first word. */
+  .dots { display: none; gap: 0.25rem; }
+  .dots i { inline-size: 0.3rem; block-size: 0.3rem; border-radius: 50%; background: var(--color-soft); }
+  [data-status="running"][data-quiet] .dots { display: inline-flex; }
+
+  /* The cursor at the end of text that is still being written. */
+  .typing::after {
+    content: ""; display: inline-block; inline-size: 2px; block-size: 1.05em; margin-inline-start: 2px;
+    vertical-align: text-bottom; background: var(--color-brand);
+  }
+
+  /* A page being opened and read. */
+  .source-bar { display: none; position: relative; overflow: hidden; block-size: 2px; background: var(--color-line); }
+  .source-bar::after { content: ""; position: absolute; inset: 0; background: var(--color-brand); transform: scaleX(0.35); transform-origin: left; }
+  [data-source="opening"] .source-bar, [data-source="reading"] .source-bar { display: block; }
+  [data-source="reading"] .source-bar::after { transform: scaleX(0.7); }
+
+  .bar { @apply mt-1 block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-line; accent-color: var(--color-brand); }
+  .bar::-webkit-progress-bar { background: var(--color-line); }
+  .bar::-webkit-progress-value { background: var(--color-brand); }
+  .bar::-moz-progress-bar { background: var(--color-brand); }
+
+  .chevron { @apply size-4 shrink-0 fill-none stroke-current; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  details[open] > summary > .chevron { transform: rotate(90deg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-status="running"] > .belt > .number { animation: busy 1.6s ease-in-out infinite; }
+    /* The handover: the work comes down the thread from the worker before. */
+    [data-handover] > .belt::after {
+      content: ""; position: absolute; inset: 0 auto auto calc(50% - 4px); z-index: 2; inline-size: 8px; block-size: 8px;
+      border-radius: 50%; background: var(--color-brand); opacity: 0; animation: handover 0.45s ease-in;
+    }
+    [data-just-done] > .belt > .number { animation: landed 0.35s ease-out; }
+    [data-just-finished] [data-tools] { animation: appear 0.5s ease-out; }
+    .dots i { animation: dot 1.2s ease-in-out infinite; }
+    .dots i:nth-child(2) { animation-delay: 0.15s; }
+    .dots i:nth-child(3) { animation-delay: 0.3s; }
+    .typing::after { animation: blink 1s steps(2, jump-none) infinite; }
+    [data-source="opening"] .source-bar::after, [data-source="reading"] .source-bar::after {
+      transform: translateX(-100%) scaleX(0.4); animation: scan 1.4s ease-in-out infinite;
+    }
+    .side:popover-open { animation: slide 0.2s ease-out; }
+    [data-rise] .moon { animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1); }
+    [data-rise] .stars { animation: stars 1s ease-out; }
+  }
+  @keyframes busy { 50% { opacity: 0.55; } }
+  @keyframes handover { from { opacity: 1; transform: translateY(-14px); } to { opacity: 1; transform: translateY(8px); } }
+  @keyframes landed { 40% { transform: scale(1.18); } }
+  @keyframes dot { 0%, 60%, 100% { opacity: 0.35; } 30% { opacity: 1; } }
+  @keyframes blink { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes scan { to { transform: translateX(100%) scaleX(0.4); } }
+  @keyframes slide { from { transform: translateX(-100%); } }
+  @keyframes rise { from { transform: translateY(2rem); opacity: 0; } }
+  @keyframes appear { from { opacity: 0; } }
+  @keyframes stars { from { opacity: 0; } }
+
+  ins { @apply rounded-sm bg-added px-0.5 underline decoration-1 underline-offset-2; }
+  del { @apply rounded-sm bg-removed px-0.5 line-through; }
+}
