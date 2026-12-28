@@ -353,13 +353,15 @@ class Trial:
         assert len(self.factory.http.get("/api/phone").json()["phones"]) == 1
 
     def switches_back_and_forth(self):
-        for _ in range(4):
+        for _ in range(12):
             self.settings("AI models")
             press("=Use this phone alone")
             wait_for("stays on this phone", seconds=60)
             self.settings("AI models")
             press("=Use a computer")
             wait_for("stays on this computer", seconds=60)
+        log = adb("logcat", "-d", "-s", "AIFactory:W", check=False).decode(errors="replace")
+        print(f"  The page had to be loaded again {log.count('loaded again')} times in 24 switches.")
 
     def chats(self):
         write(MESSAGE, "Write about our bread class")
@@ -454,7 +456,7 @@ class Trial:
                 size = len(adb("exec-out", "screencap", "-p", check=False))
                 print(f"  That picture has {size:,} bytes.")
                 chrome = adb("logcat", "-d", "-s", "chromium:*", "cr_*:*", check=False)
-                print("  The browser part said: " + chrome.decode(errors="replace")[-2500:])
+                print("  The browser part said: " + chrome.decode(errors="replace")[-9000:])
                 notes = adb("shell", "run-as", APP, "tail", "-c", "3000", "files/ollama.log", check=False)
                 print("  Ollama's own notes: " + notes.decode(errors="replace"), flush=True)
                 rows.append((name, f"FAILED: {problem}"))

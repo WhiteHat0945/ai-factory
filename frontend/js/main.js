@@ -83,5 +83,6 @@ try {
   showNotice(problem);
 }
 checkAI({ companies: true });
+document.documentElement.removeAttribute("data-starting"); // the Android app looks at this
 document.documentElement.toggleAttribute("data-ready", true);
 window.FactoryApp?.ready(); // the Android app takes its splash screen away now

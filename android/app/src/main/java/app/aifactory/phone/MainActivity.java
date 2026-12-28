@@ -18,6 +18,7 @@ import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -322,7 +323,25 @@ public final class MainActivity extends Activity {
         String current = web.getUrl();
         String spot = place != null ? place : current != null && current.contains("#") ? current.substring(current.indexOf('#')) : "";
         CookieManager.getInstance().setCookie(origin, cookie,
-                done -> { if (web != null) web.loadUrl(origin + "/" + spot); });
+                done -> { if (web != null) { web.loadUrl(origin + "/" + spot); makeSure(web, 1); } });
+    }
+
+    /**
+     * Now and then the browser part gives up on one of the page's files while it connects to a
+     * computer, and the page then stays half empty. The page says itself when it has started, so
+     * load it again when it hasn't, up to twice.
+     */
+    private void makeSure(WebView view, int attempt) {
+        view.postDelayed(() -> {
+            if (web != view || failed) return;
+            view.evaluateJavascript("!document.body || document.documentElement.hasAttribute('data-starting')", stuck -> {
+                if (web != view || failed || !"true".equals(stuck)) return;
+                if (attempt > 2) { showOffline(R.string.offline_text); return; }
+                Log.w("AIFactory", "The page didn't start, so it is loaded again");
+                view.reload();
+                makeSure(view, attempt + 1);
+            });
+        }, 10_000L * attempt);
     }
 
     @SuppressLint("SetJavaScriptEnabled") // the page is the factory's own, from the paired computer only
