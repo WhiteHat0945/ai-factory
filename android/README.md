@@ -4,11 +4,10 @@ This small app shows the factory running on your computer. It holds no AI, chats
 keys. It remembers only the computer's address, its certificate's fingerprint and a token for
 this phone, which is encrypted with a key that Android keeps.
 
-**State on December 28, 2026: written, but never built or run.** Google's Android tools couldn't
-be downloaded on the machine where it was made, so GitHub is set up to build it. That hasn't
-run yet either. The code that connects to the computer (`Pairing.java` and `Pinned.java`) was
-tested with plain Java against the real backend. The screens, the page view, and picking and
-saving files were not, and may need fixes.
+**State on December 28, 2026: built on GitHub and tried on an emulator with Android 15.** It
+installed, connected, chatted, attached a file, stayed connected after a restart and came back
+after a lost connection, with a stand-in for the AI. It hasn't run on a real phone, and saving a
+file from the app to the phone hasn't been tried. See `REPORT.md` for all results.
 
 ## What you need
 

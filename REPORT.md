@@ -12,7 +12,7 @@ website does. No real AI model was run.
 - **Models** (Settings, AI models): installed models, downloads with live progress, stop and try again,
   delete, and a link to Ollama's own search.
 - **Phone access** (Settings, Phone): an encrypted address with a one-time code, off by default.
-- **Android app**: source only. See 5.
+- **Android app**: built and tried on an emulator. See 5 and 6.
 
 ## 2. Files
 
@@ -38,7 +38,7 @@ website does. No real AI model was run.
 ## 4. Test results
 
 Automated tests: **111 run, 111 passed** (76 from before, 35 new), on Linux with Python 3.13.
-Android unit tests: 4 run, 4 passed, run with plain Java and not through Gradle.
+All 111 also passed on GitHub. Android unit tests: 4 run, 4 passed, in the real build on GitHub.
 The page was also run in jsdom, a simulated browser, in a phone and a computer layout.
 
 | Check | Result | How |
@@ -60,11 +60,19 @@ The page was also run in jsdom, a simulated browser, in a phone and a computer l
 | Progress, installed list, select, test prompt | Passed with a stand-in | Not with the real Ollama |
 | Connection failures, interrupted downloads, full disk, unsupported model | Passed with a stand-in | |
 | **Android** | | |
-| Compile the APK | **Not done** | dl.google.com is blocked here |
-| APK is installable | Not run | There is no APK |
-| Workflows on a phone or emulator, file selection, logs | Not run | There is no APK and no emulator |
+| Compile the APK | Passed | On GitHub's own computers |
+| Signature, package name, permissions, no keys or home addresses inside | Passed | `android/check_apk.py` |
+| APK is installable, opens, connects with a code | Passed | Emulator, Android 15 |
+| Refuses a code that belongs to another computer | Passed | Emulator |
+| Chat | Passed | Emulator, with a stand-in for Ollama |
+| Pick a file on the phone, and the model receives its text | Passed | Emulator, with a stand-in for Ollama |
+| Still connected after a restart | Passed | Emulator |
+| Factory switched off, network lost and back, phone removed on the computer | Passed | Emulator |
+| Crashes or freezes in the log | None found | Emulator |
+| Upload a skill, save a file to the phone | Not run in the app | Tested only in the backend and simulated page |
+| A real phone, other Android versions | Not run | |
 | Connection code: pair, refuse another computer, refuse a wrong code, download a skill | Passed | The app's Java against the real backend, over HTTPS |
-| Android lint | Not run | It needs the Android SDK |
+| Android lint | Passed, with warnings | No errors. The warnings are about newer versions, and settings that older Android versions ignore |
 | **General** | | |
 | Existing tests | Passed | 76 of 76 |
 | Python lint (ruff) | 10 notes, no bug found | Style notes, and one warning about a database query built only from fixed words. Left as they are |
@@ -77,25 +85,22 @@ the web server started it in the wrong mode.
 
 ## 5. APK build status
 
-**Not built. There is no APK file yet.** The build needs Google's Android SDK and Google's Maven
-repository. Both are served from `dl.google.com`, which the network settings here refuse. No
-mirror or other copy was used, and nothing under Google's licence was downloaded.
+**Built** on December 28, 2026, by GitHub, from `.github/workflows/android.yml`: [the run](https://github.com/WhiteHat0945/ai-factory/actions/runs/52270599379).
+All three parts passed: Python tests, the build with its unit tests and lint, and the emulator.
+Two runs before it failed only in the emulator part. The first didn't find the emulator, and the
+second didn't find the message box. Both mistakes were in the test and not in the app.
 
-**GitHub is set up to build it instead**, in `.github/workflows/android.yml`. It hasn't run yet. It
-builds the APK, checks its contents, runs the Python tests, the Android unit tests and lint, and
-tries the app on an emulator with a stand-in for the AI. Checked here: the workflow file has no
-errors according to actionlint, and its two scripts (`android/check_apk.py` and
-`android/try_on_emulator.py`) ran from start to end with pretend Android tools and a pretend phone.
-That says nothing yet about the app itself. All 111 Python tests passed again.
-
-To get it, put this folder in a private GitHub repository, or build it yourself. Both ways are
-in `android/README.md`. The first real build may show mistakes that need fixing.
+`dl.google.com` stayed blocked on the machine where the code was written, so GitHub's
+computers, which already have Google's Android SDK, did the build.
 
 ## 6. The APK
 
-None yet. When it is built with the steps in `android/README.md`, it will be the file
-`ai-factory-debug.apk` on the run's page on GitHub, or on your own computer
-`android/app/build/outputs/apk/debug/app-debug.apk`.
+- **File:** `ai-factory-debug.apk`, under **Artifacts** on [the run's page](https://github.com/WhiteHat0945/ai-factory/actions/runs/52270599379). GitHub keeps it until
+  January 27, 2027. After that, or after a change, press **Run workflow** for a new one.
+- **Size:** 901,080 bytes. **SHA-256:** `a84fa1bd13260eabd49cba6f30e56cba8720e13dad4785cf6730a070735d6127`
+- **Package:** `app.aifactory.phone`, for Android 8.0 (API 26) and newer, made for Android 15 (API 35).
+- **Signed** with a debug key, so it is for testing and not for an app store.
+- It isn't in this folder, because GitHub's file storage is blocked on the machine that wrote this.
 
 ## 7. Install and configure
 
@@ -107,7 +112,7 @@ None yet. When it is built with the steps in `android/README.md`, it will be the
 
 - The whole Ollama library can't be listed or searched inside the app.
 - The phone app needs the computer on, the factory running and the same Wi-Fi.
-- The phone app is untested on any phone. An old Android System WebView may not show the menu well.
+- The phone app ran only on an emulator, never on a real phone. An old Android System WebView may not show the menu well.
 - Files and skills are `.txt` and `.md` only. Saved chats, files, skills and keys on the computer aren't encrypted.
 - With a small local model, a long file is read only in part. The answer says so.
 - A file or page can still mislead an AI, even though the workers are told to treat it as material only.
