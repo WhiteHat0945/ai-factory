@@ -91,11 +91,29 @@ None were added. The colors for code are about 150 lines of the app's own.
   script in an answer shows it as text.
 - Every choice of a model is checked in the backend, when it is chosen and again when a message is sent.
 - Your name never goes to an AI. A test checks what is sent.
-- A message can't be sent twice: Send is off while one is on its way, and the backend refuses a second one.
+- A message can't be sent twice: Send is off while one is on its way, and the backend refuses a
+  second one in the same chat while an answer is being written.
 
 ## Testing
 
-RESULTS
+GitHub runs all of this after every change, and a release is only made from a run where everything passed.
+
+| What | How | Result |
+|---|---|---|
+| Python tests | Stand-ins for Ollama and all five companies | All passed |
+| The page in Google Chrome, phone and computer size | Stand-ins | 17 of 17 |
+| Everyday questions | **Real model** `qwen3.5:2b-q4_K_M` on a GitHub computer | 40 of 42 counted as right |
+| The app on an emulator, Android 15 | **Real model** for everything that asks the AI | 29 of 29 |
+
+- **New in the browser test:** the welcome, twelve greetings in a row, the list of models with and without keys, choosing,
+  being refused and being asked before a chat goes to a company, the choice after a restart, each kind of answer,
+  editing and copying a draft, a script in an answer, and an answer written letter by letter.
+- **New on the emulator:** the welcome with a name, the list of models beside Send, an email that a real model wrote
+  shown in its card, and code in its panel.
+- **The wrong answers** in the final run were both about Tagalog: "Good morning", and the capital of the Philippines when
+  asked in Tagalog. The run before got the number of hours in 3 days wrong instead of "Good morning". A question
+  counts as right when the expected word is in the answer, which is a rough measure.
+- `qwen3:0.6b` gets many facts wrong, so the app warns about it.
 
 ## Limits, and what needs more backend support
 
@@ -112,4 +130,16 @@ RESULTS
 
 ## The APK and its signature
 
-APKPART
+`agentic-ai-102.apk`, 55 MB, version 4.0, is on the repository's **Releases** page as **v4.0-test1**, from GitHub build
+52341245410. SHA-256: `78b92d4363556fb230fda3013a0d9ae4af6d9e5e708ab95d4cb4c0470cd579e8`. It is for 64-bit phones
+(arm64) with Android 8.0 or newer. The emulator ran the x86_64 build of the same code.
+
+**On a phone that has v3.0-test1** (called AI Factory):
+
+1. Install `agentic-ai-102.apk`. It becomes a second app, and the old one stays with its chats and models.
+2. Download the AI model again in the new app. The two apps can't share it.
+3. When you don't need the old chats any more, remove the old app. That frees its space, and deletes its chats.
+
+**This build has a throwaway signature,** because the repository has no `SIGNING_PASSWORD` yet. A later version can't
+install over it, and its chats can't move there. With the password in place, the next version gets the lasting
+signature, and from then on every update keeps the chats. `android/README.md` has the steps.
