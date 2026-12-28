@@ -408,7 +408,7 @@ class Trial:
         assert not troubles, troubles
 
     CHECKS = [welcomes_once, starts_ready_to_type, sky_moves_and_rests, answers_with_markdown, titles_itself,
-              greets_by_name_and_time, copies_code_and_answers, shows_each_kind_its_own_way,
+              copies_code_and_answers, greets_by_name_and_time, shows_each_kind_its_own_way,
               colors_code_and_survives_half_answers, chooses_models,
               edits_and_answers_again, takes_files, renames_searches_and_deletes, keeps_everything,
               settings_are_simple, works_with_the_keyboard, nothing_went_wrong_in_the_page]
