@@ -1,4 +1,4 @@
-# AI Factory
+# Agentic AI 102
 
 One AI chat for anything: questions, writing, code, ideas, translations, pictures and documents.
 There is nothing to choose first. You type, add a file if you like, and get an answer.
@@ -6,7 +6,7 @@ There is nothing to choose first. You type, add a file if you like, and get an a
 It runs on an Android phone by itself (see `android/README.md`) or on your computer, and the AI can
 come from two places:
 
-| | On your own device (Ollama) | Outside companies (Groq, Claude, OpenAI, Gemini) |
+| | On your own device (Ollama) | Outside companies (Grok, OpenAI, Gemini, Claude, Groq) |
 |---|---|---|
 | Your text, files, and the text of pages you link to | Stays on your device | Is sent to that company over the internet |
 | Cost | Free | The company may charge your account |
@@ -33,7 +33,7 @@ something leaves your device.
 
 **2. Install Ollama** from the link above and open it.
 
-**3. Start AI Factory.** Unzip the project, open a terminal in the `ai-factory` folder and run:
+**3. Start Agentic AI 102.** Unzip the project, open a terminal in the `ai-factory` folder and run:
 
 Windows:
 
@@ -65,6 +65,11 @@ On Debian or Ubuntu, if the first start says `ensurepip is not available`, run
   kept as an earlier version, and the arrows under the answer take you back.
 - **Another answer:** press the round arrow under it. **Show changes** marks what is different.
 - **Copy** your message, the whole answer, or one block of code.
+- **Choose the model** with the button beside Send. It lists the models installed on your device, and the
+  companies you added a key for. Companies without one are gray. Your choice is kept until you change it. When
+  a chat would go to another company than before, the app asks first.
+- **Answers look like what they are.** Code gets a panel with colors and a copy button, commands are
+  marked as such, tables scroll sideways, and an email or a draft gets a card that you can edit before copying.
 - **Titles** are made for you: at once from your first message, and after the first answer by the AI on
   your device, which has just read the chat. A company's AI isn't asked, because that would cost you.
 - **Rename or delete** a chat with the arrow beside its title, or the three dots in the list.
@@ -127,6 +132,12 @@ A skill can hold 16,000 letters in a file of up to 64 KB, and you can keep 100. 
 can't have the same name. A skill is only text for the AI. It can't run anything, open files or
 change the app's own rules.
 
+## Your name
+
+The first time, the app asks what to call you, and the start page then greets you by the time of day. You can
+skip that, and change the name or see the welcome again in **Settings**, **General**. The name stays with the
+app's other settings and is never sent to an AI.
+
 ## Day and night
 
 The button at the top right switches between a morning sky with slow clouds and a few far birds, and a
@@ -144,19 +155,19 @@ but have no screen any more.
 
 ## Add an outside company
 
-1. Get an API key: [Groq](https://console.groq.com/keys),
-   [Claude](https://platform.claude.com/keys/api-keys),
-   [OpenAI](https://platform.openai.com/api-keys) or
-   [Gemini](https://aistudio.google.com/apikey). Some companies need credit on the account
-   first. For Claude, make a key for one workspace, not for the whole organization.
+1. Get an API key: [Grok](https://console.x.ai/team/default/api-keys) (from xAI),
+   [OpenAI](https://platform.openai.com/api-keys), [Gemini](https://aistudio.google.com/apikey),
+   [Claude](https://platform.claude.com/keys/api-keys) or [Groq](https://console.groq.com/keys) (which
+   runs open models, and isn't Grok). Some companies need credit on the account first. For Claude,
+   make a key for one workspace, not for the whole organization.
 2. Open **Settings**, then **AI models**.
 3. Under "Outside companies", press the company, paste the key and press **Save key**. The app tries it
    by asking for the company's list of models, which costs nothing.
-4. Pick one of its models at the top.
+4. Pick one of its models there, or with the button beside Send.
 
 About your keys:
 
-- They are kept as plain text in `data/keys.json` on the computer that runs AI Factory.
+- They are kept as plain text in `data/keys.json` on the computer that runs Agentic AI 102.
   On Mac and Linux only your user account can read that file.
 - The page can only show whether a key is saved. The key is sent to that company and
   nobody else, and it is never saved with a job or shown in an error.
@@ -204,7 +215,7 @@ off in Ollama as well, set `OLLAMA_NO_CLOUD=1` and restart Ollama.
 | "No credit left" | Add credit in your account at that company |
 | "The answer broke off" | Press Try again |
 | "Doesn't let this app open the page" | The website blocks apps like this one. Open the page yourself and paste its text |
-| The phone app says your computer isn't answering | Check that AI Factory runs, phone access is on, both are on the same Wi-Fi, and your computer's firewall allows Python on private networks |
+| The phone app says your computer isn't answering | Check that Agentic AI 102 runs, phone access is on, both are on the same Wi-Fi, and your computer's firewall allows Python on private networks |
 | Port 8000 is in use | Start with another port, see Settings below |
 
 ## How it fits together
@@ -215,7 +226,7 @@ frontend/  HTML, Tailwind and JavaScript   the page
 backend/   Python with FastAPI             the API and the chats
     |  models.py picks who answers
     |-- local_ai.py  Ollama                on your computer
-    |-- cloud.py     Groq, Claude, OpenAI, Gemini   over the internet
+    |-- cloud.py     Grok, OpenAI, Gemini, Claude, Groq   over the internet
     |  links.py opens the pages you link to          over the internet
 ```
 
@@ -244,7 +255,12 @@ backend/   Python with FastAPI             the API and the chats
 | `frontend/js/turns.js` | One message and its answer, with editing and versions |
 | `frontend/js/side.js` | The list of chats, search, rename and delete |
 | `frontend/js/attach.js` | Files for a message |
-| `frontend/js/markdown.js` | Shows answers with lists, tables and code |
+| `frontend/js/render.js` | Decides how each part of an answer is shown. New kinds are added here |
+| `frontend/js/markdown.js` | Reads Markdown, and shows text, lists, checklists, quotes and links |
+| `frontend/js/code-block.js`, `highlight.js` | Code and commands, with colors |
+| `frontend/js/table.js`, `writing.js` | Tables, and the cards for drafts, emails and documents |
+| `frontend/js/model-selector.js` | The button beside Send, and its list of models |
+| `frontend/js/welcome.js`, `greeting.js` | The first screen, the name, and the greetings |
 | `frontend/js/sky.js` | Stars, clouds and birds |
 | `frontend/js/correct.js`, `steps.js` | Old replies by a line of workers |
 | `frontend/js/skills.js`, `ai.js`, `models.js`, `phone.js`, `jobs.js` | The parts of Settings |
@@ -260,7 +276,7 @@ backend/   Python with FastAPI             the API and the chats
 | Address | Methods | Purpose |
 |---|---|---|
 | `/api/status` | GET | Is the local AI running, and which models are installed |
-| `/api/settings` | PUT | Set the model that answers |
+| `/api/settings` | GET, PUT | The chosen model, the name, and whether the welcome was shown |
 | `/api/companies` | GET | Outside companies, whether a key is set, and their models |
 | `/api/companies/{id}/key` | PUT, DELETE | Save or remove a key. No address returns one |
 | `/api/models/downloads`, `/api/models/downloads/{id}` | GET, POST, DELETE | Download a model, follow it, stop it |
@@ -300,8 +316,8 @@ classes, install [Node.js](https://nodejs.org), then run `npm install` once and
 ## Use it from your phone
 
 The Android app works by itself, with its own chats and its own AI, see `android/README.md`. This part is
-for using AI Factory on your computer from the phone instead. Then the AI, the chats and the keys
-all stay on the computer. It has to be on, with AI Factory running, and the phone has to be on
+for using Agentic AI 102 on your computer from the phone instead. Then the AI, the chats and the keys
+all stay on the computer. It has to be on, with Agentic AI 102 running, and the phone has to be on
 the same Wi-Fi.
 
 1. On the computer, open **Settings**, then **Phone**, and press **Turn on phone access**. If

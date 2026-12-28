@@ -109,7 +109,7 @@ class TestFactory(unittest.TestCase):
 
     def test_page_and_files(self):
         page = self.http.get("/")
-        self.assertIn("AI Factory", page.text)
+        self.assertIn("Agentic AI 102", page.text)
         for path in ("/css/app.css", "/js/main.js"):
             self.assertEqual(self.http.get(path).status_code, 200, path)
         self.assertEqual(self.http.get("/../backend/config.py").status_code, 404)
@@ -122,13 +122,28 @@ class TestFactory(unittest.TestCase):
         self.assertNotIn("big:cloud", names)
 
     def test_settings(self):
-        before = self.http.get("/api/status").json()["default_model"]
-        self.assertEqual(
-            self.http.put("/api/settings", json={"default_model": "x"}).status_code, 200)
-        self.assertEqual(self.http.get("/api/status").json()["default_model"], "x")
-        self.http.put("/api/settings", json={"default_model": before})
-        self.assertEqual(
-            self.http.put("/api/settings", json={"default_model": " "}).status_code, 422)
+        def put(**changes):
+            return self.http.put("/api/settings", json=changes)
+        before = self.http.get("/api/settings").json()["default_model"]
+        self.assertEqual(put(default_model="slow:latest").status_code, 200)
+        self.assertEqual(self.http.get("/api/status").json()["default_model"], "slow:latest")
+        self.assertIn("isn't installed", put(default_model="x").json()["detail"])
+        self.assertEqual(put(default_model=" ").status_code, 422)
+        self.assertEqual(self.http.get("/api/status").json()["default_model"], "slow:latest")
+        self.assertEqual(put(default_model=before).status_code, 200)
+
+    def test_name(self):
+        """The name is kept beside the other settings, and never given to the AI."""
+        self.assertFalse(self.http.get("/api/settings").json()["welcomed"])
+        saved = self.http.put("/api/settings", json={"name": "  Ana\n María  <b>\u0000 ", "welcomed": True}).json()
+        self.assertEqual((saved["name"], saved["welcomed"]), ("Ana María <b>", True))
+        self.assertEqual(saved["default_model"], self.http.get("/api/status").json()["default_model"])
+        self.assertEqual(len(self.http.put("/api/settings", json={"name": "x" * 90}).json()["name"]), 40)
+        self.http.put("/api/settings", json={"name": "Ana María"})
+        fake_ollama.SEEN.clear()
+        self.finish(self.worker())
+        self.assertNotIn("Ana", json.dumps(fake_ollama.SEEN, ensure_ascii=False))
+        self.assertEqual(self.http.put("/api/settings", json={"name": ""}).json()["name"], "")
 
     def test_worker_routes(self):
         w = self.worker()

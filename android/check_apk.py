@@ -68,7 +68,7 @@ def main(apk, processor):
 
     checks = [
         ("Signed", "yes" if "Verified using v2 scheme (APK Signature Scheme v2): true" in signature else "no", "yes"),
-        ("Package", one(r"package: name='([^']+)'"), "app.aifactory.chat"),
+        ("Package", one(r"package: name='([^']+)'"), "app.agenticai102"),
         ("Oldest Android (API)", one(r"(?:minSdkVersion|sdkVersion):'(\d+)'"), "26"),
         ("Made for Android (API)", one(r"targetSdkVersion:'(\d+)'"), "35"),
         ("Permissions", ", ".join(sorted(permissions)), ", ".join(sorted(PERMISSIONS))),

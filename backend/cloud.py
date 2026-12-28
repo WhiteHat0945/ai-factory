@@ -1,4 +1,4 @@
-"""Talks to outside AI companies: Groq, Claude, OpenAI and Gemini.
+"""Talks to outside AI companies: xAI (Grok), OpenAI, Gemini, Claude and Groq.
 
 Each company is a small class that can list its models and write one answer. To add
 another company, write a class like these and add it to COMPANIES at the bottom.
@@ -32,7 +32,8 @@ class Company:
         self.refused = {}  # model -> optional settings it doesn't accept
 
     async def models(self, key):
-        """Return [{"id", "name"}] for the models that can write text."""
+        """Return [{"id", "name"}] for the models that can write text, and "vision" where the
+        company says whether a model can look at pictures."""
         raise NotImplementedError
 
     def chat(self, key, model, system, messages, temperature):
@@ -68,7 +69,7 @@ class Company:
 
 
 class WebCompany(Company):
-    """What Groq, OpenAI and Gemini share: JSON requests and server-sent events."""
+    """What all but Claude share: JSON requests and server-sent events."""
 
     def headers(self, key):
         return {"Authorization": f"Bearer {key}"}
@@ -77,8 +78,11 @@ class WebCompany(Company):
         try:
             error = json.loads(raw)
             error = error[0] if isinstance(error, list) else error
-            error = error["error"]
-            message, code = error.get("message"), str(error.get("code") or "")
+            if isinstance(error["error"], str):  # xAI's form
+                message, code = error["error"], str(error.get("code") or "")
+            else:
+                error = error["error"]
+                message, code = error.get("message"), str(error.get("code") or "")
         except (ValueError, KeyError, TypeError, IndexError, AttributeError):
             message, code = "", ""
         return self.problem(status, message, key, code, self.wait_time(raw, headers or {}))
@@ -127,7 +131,7 @@ class WebCompany(Company):
                             raw = await reply.aread()
                             text = raw.decode("utf-8", "replace")
                             blamed = {name for name in used if name in text}
-                            if reply.status_code == 400 and blamed:
+                            if reply.status_code in (400, 422) and blamed:
                                 refused |= blamed
                                 continue
                             raise self.explain(reply.status_code, raw, key, reply.headers)
@@ -215,16 +219,19 @@ class OpenAI(WebCompany):
             if self.writes.search(m["id"]) and not self.other_kinds.search(m["id"])
         ]
 
-    async def chat(self, key, model, system, messages, temperature):
-        body = {
+    def request(self, model, system, messages):
+        return {
             "model": model,
             "instructions": system,
             "input": with_pictures(messages, lambda text: {"type": "input_text", "text": text}, lambda url, _: {
                 "type": "input_image", "image_url": url}),
             "max_output_tokens": self.max_output,
             "stream": True,
-            "store": False,  # ask OpenAI not to keep this answer for later requests
+            "store": False,  # ask the company not to keep this answer for later requests
         }
+
+    async def chat(self, key, model, system, messages, temperature):
+        body = self.request(model, system, messages)
         async for event in self.stream(
             key, "/responses", model, body, {"temperature": temperature}
         ):
@@ -250,6 +257,35 @@ class OpenAI(WebCompany):
                 status = 429 if code == "rate_limit_exceeded" else 200
                 raise self.problem(status, error.get("message"), key, code)
         raise self.broke_off()
+
+
+class Grok(OpenAI):
+    """xAI's Grok. Its API follows OpenAI's, see docs.x.ai. Not to be mixed up with Groq."""
+
+    id = "grok"
+    name = "Grok"
+    keys_page = "https://console.x.ai/team/default/api-keys"
+    url = "https://api.grok.com/v1"
+
+    def explain(self, status, raw, key, headers=None):
+        text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+        if status == 400 and "api key" in text.lower():  # a wrong key is sent as a 400
+            return self.wrong_key()
+        return super().explain(status, raw, key, headers)
+
+    async def models(self, key):
+        found = (await self.get(key, "/language-models")).get("models") or []
+        return [
+            {"id": m["id"], "name": m["id"], "vision": "image" in (m.get("input_modalities") or [])}
+            for m in found
+            if "text" in (m.get("output_modalities") or ["text"])
+        ]
+
+    def request(self, model, system, messages):
+        body = super().request(model, system, messages)
+        # xAI's own examples give the instructions as the first message.
+        body["input"] = [{"role": "system", "content": body.pop("instructions")}, *body["input"]]
+        return body
 
 
 class Gemini(WebCompany):
@@ -394,4 +430,4 @@ class Claude(Company):
         yield "end", "length" if reason in ("max_tokens", "model_context_window_exceeded") else "stop"
 
 
-COMPANIES = [Groq, Claude, OpenAI, Gemini]
+COMPANIES = [Grok, OpenAI, Gemini, Claude, Groq]

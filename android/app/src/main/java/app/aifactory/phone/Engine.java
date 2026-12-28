@@ -48,7 +48,7 @@ final class Engine {
                     door = new Door("http://127.0.0.1:" + where.getInt("port"), where.getString("secret"));
                     factory = found;
                 } catch (PyException | JSONException | IllegalStateException e) {
-                    Log.e("AI Factory", "The factory didn't start", e);
+                    Log.e("AgenticAI", "The factory didn't start", e);
                 }
             }
             new Handler(Looper.getMainLooper()).post(() -> then.with(door));

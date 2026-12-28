@@ -52,7 +52,7 @@ PAGE_LETTERS_CLOUD = int(os.environ.get("FACTORY_CLOUD_PAGE_LETTERS", "30000"))
 # Only the tests set these, to talk to stand-ins instead of the real companies.
 COMPANY_URLS = {
     name: os.environ[f"FACTORY_{name.upper()}_URL"].rstrip("/")
-    for name in ("groq", "claude", "openai", "gemini")
+    for name in ("grok", "openai", "gemini", "claude", "groq")
     if os.environ.get(f"FACTORY_{name.upper()}_URL")
 }
 

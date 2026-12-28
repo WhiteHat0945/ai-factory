@@ -5,5 +5,5 @@ dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories { google(); mavenCentral() }
 }
-rootProject.name = 'AI Factory'
+rootProject.name = 'Agentic AI 102'
 include ':app'

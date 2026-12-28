@@ -85,6 +85,8 @@ export function setCurrent(chat) {
   draw();
 }
 
+export const hasChats = () => saved.length > 0;
+
 export async function loadChats() {
   clearTimeout(timer);
   saved = await api.chats();

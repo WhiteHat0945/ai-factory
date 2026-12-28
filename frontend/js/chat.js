@@ -3,7 +3,9 @@
 import { api, isFinished } from "./api.js";
 import { fileCard, isPicture, MOST_FILES, takeIn } from "./attach.js";
 import { $, calm, copyTemplate, findLinks, hostOf, showWhere, toast } from "./dom.js";
-import { loadChats, openMenu, setCurrent, setUpSide } from "./side.js";
+import { nextGreeting } from "./greeting.js";
+import { drawSelector, setUpSelector } from "./model-selector.js";
+import { hasChats, loadChats, openMenu, setCurrent, setUpSide } from "./side.js";
 import { runWords, waitWords } from "./steps.js";
 import { companyOf, isInstalled, list, problemWith, state, whereText } from "./state.js";
 import { makeTurn } from "./turns.js";
@@ -33,6 +35,12 @@ export function drawChat() {
   drawAttach();
   drawExtras();
   drawBusy();
+  drawSelector();
+}
+
+// The start page greets anew for every new chat, and stays as it is while it's open.
+export function greet() {
+  $("greeting").textContent = nextGreeting(state.profile.name, hasChats());
 }
 
 // ---- Files and skills ----
@@ -176,8 +184,8 @@ function drawWhere() {
   $("chat-where").hidden = !model || Boolean(chat && !where.outside && !opens);
   showWhere($("chat-where"), opens + where.text + more, where.outside);
 
-  const blind = files.some(isPicture) && !companyOf(model)
-    && state.ai.models.find((found) => found.name === model)?.vision === false;
+  const about = companyOf(model)?.models.find((found) => found.id === model) ?? state.ai.models.find((found) => found.name === model);
+  const blind = files.some(isPicture) && about?.vision === false;
   const problem = model ? problemWith([model]) : null;
   const missing = problem && !companyOf(model) && state.ai.running && !isInstalled(model);
   $("chat-fix").hidden = !problem && !blind;
@@ -185,8 +193,8 @@ function drawWhere() {
   $("chat-get").hidden = !missing || Boolean(getting);
   $("chat-fix-link").textContent = blind && !problem ? "Choose another" : missing ? "Other models" : "Set up AI";
   $("chat-fix-text").textContent = getting && missing ? getting.words
-    : missing ? `To answer on this ${state.device}, AI Factory needs an AI model. It's free, and after that it works without internet.`
-      : problem ?? (blind ? `${model} can't look at pictures.` : "");
+    : missing ? `To answer on this ${state.device}, Agentic AI 102 needs an AI model. It's free, and after that it works without internet.`
+      : problem ?? (blind ? `${about.name} can't look at pictures. Choose another model beside Send, or take the picture out.` : "");
   if (getting?.percent) $("chat-fix-bar").value = getting.percent;
   else $("chat-fix-bar").removeAttribute("value");
 }
@@ -285,6 +293,7 @@ export async function openChat(id, turnId) {
   skills = new Set();
   if (!id) {
     chat = null;
+    greet();
     drawConversation();
   }
   const [found] = await Promise.all([id ? api.chat(id) : null, loadChats()]);
@@ -320,7 +329,7 @@ function drawTitle() {
   $("page-title").hidden = !chat;
   $("title-words").textContent = chat?.title ?? "";
   $("page-name").textContent = chat ? "" : "New chat";
-  document.title = chat ? `${chat.title} - AI Factory` : "AI Factory";
+  document.title = chat ? `${chat.title} - Agentic AI 102` : "Agentic AI 102";
 }
 
 function drawConversation() {
@@ -388,6 +397,7 @@ async function change(action) {
 }
 
 export function setUpChat() {
+  setUpSelector({ chat: () => chat });
   setUpSide({
     onChange({ renamed, deleted }) {
       if (deleted) location.hash = "chat";
@@ -447,6 +457,7 @@ export function setUpChat() {
   });
   for (const button of document.querySelectorAll("[data-new-chat]")) {
     button.addEventListener("click", () => {
+      if (!chat) greet();
       if (location.hash === "#chat" || !location.hash) openChat();
       else location.hash = "chat";
       $("chat-text").focus();

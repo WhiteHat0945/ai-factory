@@ -73,6 +73,53 @@ print(loaves(2000))  # 4
 Change `each` when your loaves are bigger.""",
 }
 
+ANSWERS.update({
+    "mail to my landlord": """Here's an email you could send:
+
+Subject: **Leaking kitchen tap**
+
+Hi Sam,
+
+The kitchen tap has been leaking since Monday. Could someone look at it **this week**?
+
+Thanks,
+Ana
+
+---
+
+Let me know if you'd like it more formal.""",
+    "invitation": """Come and bake with us this Saturday at ten. We bring the flour, the starter and the aprons, and you
+bring your friends and an empty stomach.
+
+Everyone takes a warm loaf home, so tell us by Thursday how many of you are coming.""",
+    "packing": """- [x] Passport
+- [ ] Charger
+
+```bash
+$ pip install packing-list
+$ python pack.py  # makes the list
+```
+
+```json
+{"bags": 2, "heavy": true,}
+```
+
+> Travel light.
+
+![A map](https://example.com/map.png) and [a trap](javascript:alert(1)) <img src=x onerror=alert(1)>""",
+    "report on rye": """# Rye in short
+
+Rye is a hardy grain.
+
+## Where it grows
+
+It grows in poor soil and cold places, where wheat gives up.
+
+## What to bake
+
+Dense, dark loaves that keep for days.""",
+})
+
 INSTALLED = []  # models that were downloaded during a test
 PULLS = []  # the name of every download that was asked for
 KEPT = {}  # how much of a broken-off download is already here

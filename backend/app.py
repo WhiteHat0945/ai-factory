@@ -23,7 +23,7 @@ from .files import (
 from .keys import Keys
 from .links import LinkReader
 from .local_ai import LocalAI
-from .models import Models
+from .models import Models, split
 from .phone import PhoneError, Phones
 from .runner import FINISHED, Runner
 from .schemas import (
@@ -54,7 +54,7 @@ async def lifespan(app):
     await app.state.ai.close()
 
 
-app = FastAPI(title="AI Factory", lifespan=lifespan)
+app = FastAPI(title="Agentic AI 102", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -73,6 +73,7 @@ async def guard(request: Request, call_next):
     return response
 
 
+NAME_LETTERS = 40
 MOST_BYTES = 2_000_000  # in one request, whatever it is for
 MOST_FILE_BYTES = readers.BIGGEST + 100_000  # and when it is a file for a chat
 
@@ -149,12 +150,35 @@ def find(kind, item_id):
 @app.get("/api/status")
 async def status():
     ai = await app.state.ai.status()
-    return {**ai, "default_model": app.state.store.get("settings", "main")["default_model"]}
+    return {**ai, "default_model": chosen_model()}
+
+
+def show_settings():
+    saved = app.state.store.get("settings", "main")
+    return {"default_model": saved["default_model"], "name": saved.get("name", ""),
+            "welcomed": saved.get("welcomed", False), "last_models": saved.get("last_models", {})}
+
+
+@app.get("/api/settings")
+async def get_settings():
+    return show_settings()
 
 
 @app.put("/api/settings")
 async def save_settings(body: SettingsIn):
-    return app.state.store.put("settings", {"id": "main", **body.model_dump()})
+    """Change some of the settings. A model that can't be used now is refused."""
+    changes = body.model_dump(exclude_none=True)
+    if "name" in changes:
+        shown = "".join(c if c.isprintable() else " " for c in changes["name"])
+        changes["name"] = " ".join(shown.split())[:NAME_LETTERS].strip()
+    model = changes.get("default_model")
+    if model:
+        await app.state.models.check_choice(model)
+    saved = app.state.store.get("settings", "main")  # read after the wait, so nothing gets lost
+    if model:  # and remember it as the last one used from there
+        changes["last_models"] = {**saved.get("last_models", {}), split(model)[0] or "local": model}
+    app.state.store.put("settings", {**saved, **changes})
+    return show_settings()
 
 
 def find_company(company_id):

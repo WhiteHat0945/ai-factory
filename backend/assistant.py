@@ -32,6 +32,8 @@ KINDS = {
     "math": (0.2, "Work it out briefly, check the result, and use plain signs like × and ÷, never LaTeX."),
     "summary": (0.3, "Give the main points, and keep the names, dates and numbers that matter."),
     "translate": (0.2, "Give the translation itself first, and nothing else unless they ask."),
+    "email": (0.6, "Write the finished email. Begin with \"Subject:\" and a short subject, then give the email itself, "
+                   "and nothing around it."),
     "write": (0.8, "Write the finished text in full, ready to use, and nothing around it."),
     "ideas": (0.9, "Offer several clearly different ideas in a short list."),
     "explain": (0.4, "Explain it clearly, with the most important point first."),
@@ -47,12 +49,14 @@ RULES = [(kind, re.compile(words, re.IGNORECASE)) for kind, words in (
                   r"chinese|arabic|italian|portuguese|hindi|cebuano)\b"),
     ("summary", r"\b(summar\w*|shorten|tl;?dr|(main|key) (points?|ideas?)|gist|buod\w*|ibuod|resumen|"
                 r"résumer|zusammenfass\w*|ringkas\w*)\b"),
+    ("email", r"\b(write|draft|compose|reply|respond|send|make|create|prepare|help me|gumawa|sumulat|isulat)\b"
+              r"[^.?!\n]{0,80}\be-?mails?\b|^\W*e-?mail (to|for|my)\b"),
     ("math", r"\d\s*[-+*/x×÷^=]\s*\d|\d\s*%|\b(calculate|compute|solve|equation|percent(age)?|square root|"
              r"average of|sum of|multiply|divided by)\b"),
     ("ideas", r"\b(brainstorm\w*|ideas?|suggest(ions?)?|names? for|recommend\w*|what should i (cook|eat|do|buy|"
               r"wear|watch|read)|mungkahi)\b"),
     ("write", r"\b(write|draft|compose|rewrite|rephrase|proofread|improve)\b|\b(essay|poem|story|cover letter|"
-              r"caption|blog post|speech|sulat|gumawa ng)\b"),
+              r"caption|blog post|speech|announcement|invitation|sulat|gumawa ng)\b"),
     ("explain", r"\b(explain|why|how (does|do|is|are|did|can)|compare|difference between|what (is|are) the "
                 r"(difference|pros|cons)|teach me|research|ipaliwanag|bakit|paano)\b"),
 )]

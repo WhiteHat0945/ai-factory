@@ -1,4 +1,4 @@
-"""Stand-ins for Groq, Claude, OpenAI and Gemini, used only for testing.
+"""Stand-ins for Grok, OpenAI, Gemini, Claude and Groq, used only for testing.
 
 They follow each company's documented format. The model name decides what happens:
 "good" answers, and the others each go wrong in one way.
@@ -42,6 +42,8 @@ class Handler(BaseHTTPRequestHandler):
             body = {"error": {"code": code, "message": message, "status": kind}}
             if headers:  # Gemini says how long to wait inside the answer
                 body["error"]["details"] = [{"retryDelay": f"{headers.pop('retry_after')}s"}]
+        elif company == "grok":
+            body = {"code": kind, "error": message}
         else:
             body = {"error": {"message": message, "type": kind, "code": kind}}
         self.send(code, body, **headers)
@@ -55,6 +57,8 @@ class Handler(BaseHTTPRequestHandler):
             return True
         if company == "gemini":
             self.fail(company, 400, f"API key not valid: {key}", "INVALID_ARGUMENT")
+        elif company == "grok":
+            self.fail(company, 400, f"Incorrect API key provided: {key[:4]}***. Get one at console.x.ai")
         else:
             self.fail(company, 401, f"Incorrect API key provided: {key}", "authentication_error")
         return False
@@ -74,6 +78,11 @@ class Handler(BaseHTTPRequestHandler):
                 {"type": "model", "id": n, "display_name": f"Claude {n}",
                  "created_at": "2026-01-01T00:00:00Z"} for n in NAMES
             ], "has_more": False, "first_id": None, "last_id": None})
+        if company == "grok":
+            return self.send(200, {"models": [
+                *({"id": n, "input_modalities": ["text"] + ["image"] * (n == "good"), "output_modalities": ["text"]}
+                  for n in NAMES),
+                {"id": "draws-image", "input_modalities": ["text"], "output_modalities": ["image"]}]})
         prefix = "gpt-" if company == "openai" else ""
         extra = ["gpt-image-1", "text-embedding-3"] if company == "openai" else ["whisper-large-v3"]
         self.send(200, {"object": "list", "data": [
@@ -127,7 +136,10 @@ class Handler(BaseHTTPRequestHandler):
         chunk({}, {"long": "length", "declines": "content_filter"}.get(name, "stop"))
         self.wfile.write(b"data: [DONE]\n\n")
 
-    def openai(self, name):
+    def grok(self, name):
+        self.openai(name, "Grok")
+
+    def openai(self, name, shown="OpenAI"):
         self.event({"type": "response.created", "response": {}})
         self.event({"type": "response.reasoning_summary_text.delta", "delta": "secret thoughts"})
         self.event({"type": "response.output_text.delta", "delta": "Hello "})
@@ -138,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
                 "error": {"code": "server_error", "message": "It broke"}}})
         if name == "declines":
             return self.event({"type": "response.refusal.delta", "delta": "No"})
-        self.event({"type": "response.output_text.delta", "delta": "from OpenAI"})
+        self.event({"type": "response.output_text.delta", "delta": f"from {shown}"})
         if name == "long":
             return self.event({"type": "response.incomplete", "response": {
                 "incomplete_details": {"reason": "max_output_tokens"}}})

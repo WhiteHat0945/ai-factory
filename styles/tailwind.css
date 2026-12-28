@@ -26,6 +26,11 @@
   --color-fault: light-dark(#a32b1f, #f4aa9e);
   --color-added: light-dark(#d6ebdc, #23493a);
   --color-removed: light-dark(#f6dcd6, #5a2d2b);
+  --color-code-word: light-dark(#7a3e9d, #d0a8ec);  /* the colors of source code */
+  --color-code-text: light-dark(#28663a, #a9d49a);
+  --color-code-number: light-dark(#9a4a12, #f0b27c);
+  --color-code-name: light-dark(#1f5a92, #93c3f0);
+  --color-warn-text: light-dark(#8a5206, #e6b963);
   --color-found: light-dark(#fbe7a8, #5b4a1c);      /* the words that were searched for */
 
   --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
@@ -146,12 +151,55 @@
   .answer hr { @apply border-line; }
   .answer a { overflow-wrap: anywhere; }
   .answer :not(pre) > code { @apply rounded-sm bg-mist px-1.5 py-0.5 font-mono; font-size: 0.86em; }
-  .table-box { @apply overflow-x-auto; }
-  .answer table { @apply border-collapse text-base; }
-  .answer :is(th, td) { @apply border-b border-line py-2 pr-5 text-left align-top; }
+  .table-box { @apply w-fit max-w-full overflow-x-auto rounded-field border border-line bg-card; }
+  .answer table { @apply border-collapse text-base; min-inline-size: 14rem; }
+  .answer :is(th, td) { @apply border-b border-line px-3.5 py-2 text-left align-top; }
+  .answer th { @apply bg-side font-semibold whitespace-nowrap; }
+  .answer tr:last-child td { border-bottom: 0; }
+  .answer [data-side="right"] { text-align: right; }
+  .answer [data-side="center"] { text-align: center; }
+  .answer li.check { position: relative; list-style: none; margin-inline-start: -1.5em; padding-inline-start: 1.85em; }
+  .answer li.check::before { content: ""; position: absolute; inset: 0.36em auto auto 0; inline-size: 1.05em; block-size: 1.05em; border: 1.5px solid var(--color-edge); border-radius: 0.28em; }
+  .answer li.check[data-done="true"]::before { border-color: var(--color-brand); background: var(--color-brand); }
+  .answer li.check[data-done="true"]::after { content: ""; position: absolute; inset: 0.52em auto auto 0.38em; inline-size: 0.3em; block-size: 0.56em; border: solid var(--color-on-brand); border-width: 0 0.13em 0.13em 0; transform: rotate(42deg); }
   .code { @apply overflow-hidden rounded-field border border-line bg-side; }
   .code-top { @apply flex items-center justify-between border-b border-line pl-4 text-sm text-soft; }
-  .code pre { @apply overflow-x-auto px-4 py-3 font-mono text-sm/relaxed; tab-size: 4; }
+  .code pre { @apply overflow-auto px-4 py-3 font-mono text-sm/relaxed; tab-size: 4; max-block-size: min(32rem, 70dvh); }
+  .code[data-kind="terminal"] .code-top { @apply bg-mist; }
+  .tok-word { color: var(--color-code-word); }
+  .tok-text { color: var(--color-code-text); }
+  .tok-number { color: var(--color-code-number); }
+  .tok-name { color: var(--color-code-name); }
+  .tok-note { color: var(--color-soft); font-style: italic; }
+
+  /* A draft, a mail or a page, apart from what is said about it. */
+  .artifact { @apply overflow-hidden rounded-panel border border-line bg-card text-base; }
+  .artifact-top { @apply flex min-h-11 items-center gap-1 border-b border-line bg-side pr-1.5 pl-4; }
+  .artifact-top h3 { @apply mr-1 text-sm font-semibold text-soft; }
+  .artifact-subject { @apply flex items-center gap-2 border-b border-line py-2 pr-1.5 pl-4; }
+  .artifact-body { @apply px-4 py-4 text-base/relaxed; }
+  .artifact-field { @apply block w-full bg-card px-4 py-4 text-base/relaxed text-ink; field-sizing: content; min-block-size: 8lh; max-block-size: 60dvh; resize: none; outline: none; }
+  .artifact:has(.artifact-field:focus-visible) { border-color: var(--color-brand); outline: 1px solid var(--color-brand); }
+
+  /* Which model answers: the button beside Send, and the list over it. */
+  .model-button { @apply flex min-h-9 max-w-44 min-w-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-soft select-none hover:bg-mist hover:text-ink aria-expanded:bg-mist aria-expanded:text-ink; }
+  .model-button[data-outside]::before { content: ""; flex: none; inline-size: 0.45rem; block-size: 0.45rem; border-radius: 50%; background: var(--color-warn); }
+  .model-menu { overflow-y: auto; overscroll-behavior: contain; }
+  .model-group { @apply px-3 pt-1 pb-1 text-sm font-semibold text-soft; }
+  .model-choice { @apply flex w-full items-center gap-2 rounded-field px-3 py-2 text-left hover:bg-mist disabled:opacity-60; }
+  .model-choice .line-icon { visibility: hidden; color: var(--color-brand); }
+  .model-choice[aria-current] .line-icon { visibility: visible; }
+  .provider > summary { @apply flex min-h-12 items-center gap-2 rounded-field pr-3 hover:bg-mist; }
+  .provider[open] > summary .chevron { transform: rotate(180deg); }
+  .provider-head { @apply flex min-w-0 flex-1 items-center gap-3 px-3 py-1.5; }
+  .provider-mark { @apply grid size-7 shrink-0 place-items-center rounded-lg border border-line bg-side text-xs font-bold text-ink; }
+  .provider:not([data-state="ready"]) :is([data-name], .provider-mark) { color: var(--color-soft); font-weight: 500; }
+  .provider:not([data-state="ready"]) .provider-mark { border-style: dashed; background: transparent; }
+
+  /* The first screen. */
+  .welcome { inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; border: 0; padding: 0; overflow-y: auto; color: var(--color-ink); background: linear-gradient(var(--color-sky), var(--color-page) 72%); }
+  .welcome[open] { display: grid; align-items: center; padding-block: 2rem; }
+  .moon-big { scale: 1.6; transform-origin: 0 100%; }
 
   .pill { @apply rounded-full border border-line bg-card px-3.5 py-1.5 text-sm font-semibold text-ink hover:bg-mist; }
   .pill[aria-pressed="true"], .pill:has(input:checked) { @apply border-brand bg-brand text-on-brand; }
@@ -219,7 +267,7 @@
   [data-status="running"][data-quiet] .dots, [data-waiting] .dots { display: inline-flex; }
 
   /* The cursor at the end of text that is still being written. */
-  .typing:not(.answer)::after, .answer.typing > :is(p, h3, h4, h5, h6):last-child::after, .answer.typing > :is(ul, ol):last-child > li:last-child::after {
+  .typing:not(.answer)::after, .answer.typing > :is(p, h3, h4, h5, h6):last-child::after, .answer.typing > :is(ul, ol):last-child > li:last-child:not(.check)::after {
     content: ""; display: inline-block; inline-size: 2px; block-size: 1.05em; margin-inline-start: 2px;
     vertical-align: text-bottom; background: var(--color-brand);
   }
@@ -250,7 +298,7 @@
     .dots i { animation: dot 1.2s ease-in-out infinite; }
     .dots i:nth-child(2) { animation-delay: 0.15s; }
     .dots i:nth-child(3) { animation-delay: 0.3s; }
-    .typing::after, .answer.typing ::after { animation: blink 1s steps(2, jump-none) infinite; }
+    .typing:not(.answer)::after, .answer.typing > :is(p, h3, h4, h5, h6):last-child::after, .answer.typing > :is(ul, ol):last-child > li:last-child:not(.check)::after { animation: blink 1s steps(2, jump-none) infinite; }
     [data-source="opening"] .source-bar::after, [data-source="reading"] .source-bar::after {
       transform: translateX(-100%) scaleX(0.4); animation: scan 1.4s ease-in-out infinite;
     }

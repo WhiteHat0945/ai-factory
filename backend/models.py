@@ -54,7 +54,7 @@ class Models:
         when, models = self.lists.get(company.id, (0, None))
         if models is None or refresh or time.monotonic() - when > REMEMBER_LISTS_FOR:
             models = [
-                {"id": f"{company.id}::{m['id']}", "name": m["name"]}
+                {**m, "id": f"{company.id}::{m['id']}"}
                 for m in await company.models(key)
             ]
             self.lists[company.id] = (time.monotonic(), models)
@@ -84,6 +84,15 @@ class Models:
         if local:
             await self.local.check(local)
 
+    async def check_choice(self, model):
+        """Raise a clear error unless this model can be used now. Asked before it is chosen."""
+        company_id, name = split(model)
+        if company_id is None:
+            return await self.local.check({name})
+        company, key = self._company_and_key(company_id)
+        if model not in [m["id"] for m in await self._list(company, key)]:
+            raise AIError(f"{company.name} doesn't offer {name} with your key. Pick another model.")
+
     def _company_and_key(self, company_id):
         company = self.companies.get(company_id)
         if company is None:
@@ -101,7 +110,10 @@ class Models:
     async def sees(self, model):
         """Whether a model can look at pictures. None when nobody says so beforehand."""
         company_id, name = split(model)
-        return await self.local.sees(name) if company_id is None else None
+        if company_id is None:
+            return await self.local.sees(name)
+        _, models = self.lists.get(company_id, (0, None))
+        return next((m.get("vision") for m in models or [] if m["id"] == model), None)
 
     async def chat(self, model, system, messages, temperature):
         company_id, name = split(model)

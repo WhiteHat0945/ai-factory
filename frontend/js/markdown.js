@@ -1,7 +1,6 @@
-// Shows an answer's Markdown: headings, lists, tables, code with a copy button, and links.
-// Everything becomes page elements directly and never HTML text, so nothing in an answer can run.
-
-import { calm, copyTemplate, copyText } from "./dom.js";
+// MarkdownRenderer: headings, lists, checklists, quotes and links. Tables, code and drafts have
+// components of their own, see render.js. Everything becomes page elements directly and never
+// HTML text, so nothing in an answer can run, and nothing is loaded from the internet by it.
 
 const el = (name, className) => {
   const element = document.createElement(name);
@@ -21,6 +20,7 @@ const INLINE = new RegExp([
   /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/, // 8, 9: a named link
   /(https?:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]}*_])/, // 10: a bare link
   /\$\$?(?=\S)([^$\n]*(?:\\[a-z]|[=^])[^$\n]*?)(?<=\S)\$\$?(?!\d)|\\\((.+?)\\\)|\\\[([\s\S]+?)\\\]/, // 11 to 13: LaTeX
+  /!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)/, // 14, 15: a picture elsewhere, shown as a link
 ].map((part) => part.source).join("|"), "g");
 
 function link(address, words) {
@@ -49,7 +49,7 @@ function plainSum(text) {
     .replace(/\\([%$&#_{}])/g, "$1").replace(/\\[,;:! ]/g, " ").replace(/ {2,}/g, " ").trim();
 }
 
-function wrap(name, text) {
+export function wrap(name, text) {
   const element = el(name);
   element.append(...inline(text));
   return element;
@@ -73,6 +73,7 @@ function inline(text) {
     else if (address) out.push(link(address, inline(name)));
     else if (bare) out.push(link(bare, [bare]));
     else if (sum !== undefined) out.push(plainSum(sum));
+    else if (found[15]) out.push(link(found[15], [`Picture: ${found[14] || found[15]}`]));
   }
   if (at < text.length) out.push(text.slice(at));
   return out;
@@ -84,7 +85,7 @@ function lines(text) {
 
 // ---- Blocks ----
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)[^`]*$/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)([^`]*)$/;
 const HEADING = /^ {0,3}(#{1,6})\s+(.+?)\s*#*$/;
 const RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const ITEM = /^(\s*)([-*+•]|\d{1,9}[.)])\s+(.*)$/;
@@ -93,7 +94,7 @@ const DIVIDER = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
 // Cut the text into blocks: {kind, text, ...}. Two texts that start the same give the same
 // first blocks, so while an answer is written only its last block has to be drawn again.
-function blocksOf(text) {
+export function blocksOf(text) {
   const rows = text.split("\n");
   const blocks = [];
   let at = 0;
@@ -108,7 +109,7 @@ function blocksOf(text) {
     if (fence) {
       at += 1;
       while (at < rows.length && !(rows[at].trim().startsWith(fence[1]) && !rows[at].trim().replaceAll(fence[1][0], ""))) at += 1;
-      blocks.push({ kind: "code", language: fence[2], text: rows.slice(from + 1, at).join("\n") });
+      blocks.push({ kind: "code", language: fence[2], info: fence[3].trim(), closed: at < rows.length, text: rows.slice(from + 1, at).join("\n") });
       at += 1;
     } else if (heading) {
       blocks.push({ kind: "heading", level: heading[1].length, text: heading[2] });
@@ -133,8 +134,9 @@ function blocksOf(text) {
         else if (!item && !/^\s/.test(rows[at]) && !rows[at - 1].trim()) break;
         at += 1;
       }
-      blocks.push({ kind: ordered ? "numbers" : "points", text: rows.slice(from, at).join("\n").trimEnd() });
+      blocks.push({ kind: ordered ? "numbers" : "points", text: rows.slice(from, at).join("\n").replace(/(\n\s*)+$/, "") });
     } else if (row.includes("|") && DIVIDER.test(rows[at + 1] ?? "") && rows[at + 1].includes("-")) {
+      at += 2;
       while (at < rows.length && rows[at].includes("|")) at += 1;
       blocks.push({ kind: "table", text: rows.slice(from, at).join("\n") });
     } else {
@@ -162,6 +164,16 @@ function list(block) {
   if (block.kind === "numbers") element.start = parseInt(items[0].mark, 10);
   element.append(...items.map((item) => {
     const entry = el("li");
+    const box = item.rows[0].match(/^\[([ xX])\]\s+/);
+    if (box) {
+      const done = box[1] !== " ";
+      item.rows[0] = item.rows[0].slice(box[0].length);
+      entry.className = "check";
+      entry.dataset.done = done;
+      const mark = el("span", "sr-only");
+      mark.textContent = done ? "Done: " : "To do: ";
+      entry.append(mark);
+    }
     const inside = blocksOf(item.rows.join("\n"));
     entry.append(...inside.flatMap((part, index) => (index === 0 && part.kind === "text" ? lines(part.text) : [draw(part)])));
     return entry;
@@ -169,39 +181,13 @@ function list(block) {
   return element;
 }
 
-function table(block) {
-  const cells = (row) => row.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((cell) => cell.trim().replaceAll("\\|", "|"));
-  const [head, , ...rows] = block.text.split("\n");
-  const box = el("div", "table-box");
-  box.tabIndex = 0;
-  const element = el("table");
-  const row = (name, texts) => {
-    const line = el("tr");
-    line.append(...texts.map((text) => wrap(name, text)));
-    return line;
-  };
-  const top = el("thead");
-  const body = el("tbody");
-  top.append(row("th", cells(head)));
-  body.append(...rows.map((texts) => row("td", cells(texts))));
-  element.append(top, body);
-  box.append(element);
-  return box;
-}
+// The components that render.js adds, by kind of block.
+export const components = {};
 
-function code(block) {
-  const { element, part } = copyTemplate("code-template");
-  part("language").textContent = block.language || "Code";
-  part("code").textContent = block.text;
-  part("copy").addEventListener("click", (event) => copyText(event.currentTarget, block.text));
-  return element;
-}
-
-function draw(block) {
-  if (block.kind === "code") return code(block);
+export function draw(block) {
+  if (components[block.kind]) return components[block.kind].draw(block);
   if (block.kind === "heading") return wrap(`h${Math.min(6, block.level + 2)}`, block.text);
   if (block.kind === "rule") return el("hr");
-  if (block.kind === "table") return table(block);
   if (block.kind === "points" || block.kind === "numbers") return list(block);
   if (block.kind === "quote") {
     const element = el("blockquote");
@@ -211,52 +197,4 @@ function draw(block) {
   const element = el("p");
   element.append(...lines(block.text));
   return element;
-}
-
-// Keeps a box in step with an answer that grows. Text often arrives in lumps, so it is let out
-// over a few frames, and all of it is out within a fifth of a second.
-export function markdownBox(box) {
-  let shown = "";
-  let queue = "";
-  let frame = 0;
-  let drawn = []; // the blocks on the page, as text to compare with
-
-  function show(text) {
-    shown = text;
-    const blocks = blocksOf(text);
-    const now = blocks.map((block) => JSON.stringify(block));
-    let same = 0;
-    while (same < now.length && now[same] === drawn[same]) same += 1;
-    while (box.childNodes.length > same) box.lastChild.remove();
-    box.append(...blocks.slice(same).map(draw));
-    drawn = now;
-  }
-  function next() {
-    let count = Math.ceil(queue.length / 6);
-    if (/[\uD800-\uDBFF]/.test(queue[count - 1])) count += 1; // never half an emoji
-    show(shown + queue.slice(0, count));
-    queue = queue.slice(count);
-    frame = queue ? requestAnimationFrame(next) : 0;
-  }
-  return {
-    add(text) {
-      box.classList.add("typing");
-      queue += text;
-      if (calm() || document.hidden) {
-        show(shown + queue);
-        queue = "";
-      } else frame ||= requestAnimationFrame(next);
-    },
-    // Show exactly this text, now.
-    set(text, typing = false) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      queue = "";
-      if (drawn.length !== box.childNodes.length) { box.replaceChildren(); drawn = []; }
-      if (shown !== text || !drawn.length) show(text);
-      box.classList.toggle("typing", typing);
-    },
-    // Someone else put something in the box, so draw it anew next time.
-    forget() { drawn = []; shown = ""; },
-  };
 }

@@ -1,10 +1,10 @@
-# AI Factory for Android
+# Agentic AI 102 for Android
 
 One AI chat for anything, on your phone. **It needs no computer.** You type or add a photo, PDF, Word or
 text file, and get an answer. The AI runs on the phone too, through Ollama, which is inside the app.
 After its model is downloaded, it also answers without internet.
 
-You can add your own key for Groq, Claude, OpenAI or Gemini as well. And if you have AI Factory
+You can add your own key for Grok, OpenAI, Gemini, Claude or Groq as well. And if you have Agentic AI 102
 on a computer, the app can use that one instead.
 
 `../REPORT.md` says what was tested, and what wasn't.
@@ -28,23 +28,24 @@ The memory column is a careful guess. Any other small model from ollama.com can 
 
 ## Install it
 
-1. On the phone, download **ai-factory.apk** from the repository's **Releases** page and open it.
+1. On the phone, download **agentic-ai-102.apk** from the repository's **Releases** page and open it.
 2. Android asks whether this source may install apps. Allow it, install, and turn it off again.
 
 **Updates:** releases with the lasting signature install over each other and keep the chats, models, keys and
 settings. The release page says when a build has only a **throwaway signature**. Such a build is for trying
 things out: later versions can't replace it or take over its chats.
 
-**Versions 1 and 2** had another signature that is gone, so version 3 can't replace them or take over
-their chats. It installs beside them as an app of its own. Remove the old app yourself once you don't need
-its chats any more, because that also deletes its models and frees their space.
+**Earlier versions** were called AI Factory and had other signatures. This version can't replace them or take
+over their chats, so it installs beside them as an app of its own. Remove the old app yourself once you don't
+need its chats any more, because that also deletes its models and frees their space.
 
 ## Start using it
 
-1. Open the app and press **Download it** to get the AI model. Use Wi-Fi, since models are big.
-2. Ask anything. The plus adds photos and files.
+1. Open the app and say what it should call you, or skip that.
+2. Press **Download it** to get the AI model. Use Wi-Fi, since models are big.
+3. Ask anything. The plus adds photos and files, and the button beside Send changes the model.
 
-You can use other apps while it works. Android then shows that AI Factory is still working.
+You can use other apps while it works. Android then shows that Agentic AI 102 is still working.
 
 **An outside company instead:** add your key under **AI models**, then choose one of its models.
 The key stays in the app's private storage on the phone. Your messages then go to that company,
@@ -101,7 +102,7 @@ see the code, the logs and the results, so never add keys or your `data` folder.
 
 To put a finished APK on the **Releases** page, open **Actions**, **Release the APK**, press **Run
 workflow**, and give the number at the end of the finished run's address and a version, like
-`v3.1-test1`. It takes only a run where everything passed.
+`v4.1-test1`. It takes only a run where everything passed.
 
 **The lasting signature** comes from a secret of the repository called `SIGNING_PASSWORD` (**Settings**,
 **Secrets and variables**, **Actions**): a random password of 24 letters and numbers or more. Keep a copy in a

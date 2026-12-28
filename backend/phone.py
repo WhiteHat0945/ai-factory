@@ -84,7 +84,7 @@ def make_certificate(folder):
     cert_file, key_file = folder / "phone-cert.pem", folder / "phone-key.pem"
     if not (cert_file.exists() and key_file.exists()):
         key = ec.generate_private_key(ec.SECP256R1())
-        name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "AI Factory")])
+        name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Agentic AI 102")])
         now = datetime.datetime.now(datetime.timezone.utc)
         cert = (
             x509.CertificateBuilder().subject_name(name).issuer_name(name)

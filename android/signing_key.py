@@ -25,7 +25,7 @@ def make(password):
     raw = hashlib.scrypt(password.encode(), salt=b"ai-factory-release-key-v1", n=2 ** 18, r=8, p=1,
                          maxmem=2 ** 29, dklen=48)
     key = ec.derive_private_key(int.from_bytes(raw, "big") % (ORDER - 1) + 1, ec.SECP256R1())
-    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "AI Factory")])
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Agentic AI 102")])
     start = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc)
     certificate = (
         x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())

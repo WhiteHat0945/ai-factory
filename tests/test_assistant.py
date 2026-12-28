@@ -27,6 +27,10 @@ class TestWords(unittest.TestCase):
             "How do you say thank you in Japanese?": "translate", "Summarize this: it rained": "summary",
             "Write my resume": "write", "Give me 3 business name ideas": "ideas", "Why is the sky blue?": "explain",
             "Paano magluto ng adobo": "explain", "Write a short birthday message for my mom": "write",
+            "Write an email to my landlord about the tap": "email", "help me reply to this email": "email",
+            "Email to my boss: I am sick today": "email", "Summarize this email": "summary",
+            "Write a python script that sends an email": "code", "Draft an announcement for the team": "write",
+            "What is an email address?": "chat",
         }.items():
             with self.subTest(text):
                 self.assertEqual(assistant.kind_of(text), kind)

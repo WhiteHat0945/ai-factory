@@ -1,120 +1,115 @@
-# Report: AI Factory 3, one chat for anything
+# Report: Agentic AI 102, version 4
 
-December 28, 2026. "Stand-in" means a small program that answers the way Ollama or a company does.
-What ran with a real AI model is marked as such in part 4.
+December 29, 2026. The app was called AI Factory before. "Stand-in" means a small program that answers the way
+Ollama or a company does. What ran with a real AI model is marked as such under Testing.
 
-## 1. Summary of all changes
+## What is new
 
-**One chat for anything**
-- There is no category to pick. The app works out from the words and files what kind of message it is (code,
-  sums, translation, summary, writing, ideas, explaining, a picture, or just a question). This is done with
-  rules, not with a second request to the AI, so it doesn't make answers slower.
-- **Why the alphabet question went wrong:** version 2 told the AI that it was "one worker on a production line"
-  with "your step" to do. Small models mixed that up with the question. With the same instructions, the
-  smallest model answered "How many days are in a leap year" on a test computer with "None of the steps
-  mentioned in the query are provided". The new instructions are three plain sentences with no such talk, and
-  the chat is sent as real back-and-forth messages.
-- The second photo was read this way: keep its look, with the moon beside the heading, and drop the buttons.
+| Asked for | What was made |
+|---|---|
+| Model selector beside Send | A small button with the model's name. It opens a list with **On this phone** (or computer) and **Online** |
+| Local models found automatically | Read from Ollama each time the list opens, and every 20 seconds. With none installed, it says so and leads to the downloads |
+| Online providers | Grok, OpenAI, Gemini and Claude. Their models come from each company, for your key. Nothing about models is written into the app |
+| Unavailable providers | Gray, with "API key required" or "Unavailable" and the reason. They can't be chosen, and the backend refuses them too |
+| Remembered choice | Kept for new chats and after a restart, with the last model used from each company |
+| Onboarding | A first screen that asks for a name. It can be skipped, changed and shown again in Settings, General |
+| Greetings | Morning, afternoon, evening and night by the device's clock, mixed with others, never the same twice in a row, only on an empty chat |
+| Response rendering | Panels and cards by kind, see below |
+| Settings | A new General page. AI models shows what is installed and every company |
+| Name | Agentic AI 102 in the app, its launcher, the splash screen, the browser and the guides |
 
-**Chats**
-- Titles are made from the first message at once, and then by the AI on the device after its first answer.
-- Rename, delete with a question first, and a list grouped by day, with search.
-- Chats, titles, the light or dark choice, the model and the skills are kept after a restart.
+**How answers are shown**
 
-**Look**
-- New icon: the moon behind the saw-tooth roof of a factory. It is used in the app, the browser and the
-  splash screen, with a one-color version for themed icons.
-- Splash screen: the moon rises behind the roof in under a second, the name comes in, and it fades into the chat
-  as soon as the chat is ready. It never waits longer than the start itself takes. It follows light and dark.
-- Night: stars of different sizes that twinkle at random. Day: slow clouds and a few far birds.
-- The Lines and Workers screens and the row of choices are gone. Settings has AI models and Skills, and on a
-  computer also Phone.
-- Answers show headings, lists, tables and code blocks. Sums in LaTeX are shown in ordinary signs.
+- **Text:** headings, lists, checklists, quotes, dividers and links.
+- **Code:** a panel with the language, the file name when the answer gives one, colors, copying, and scrolling when it is long.
+- **Commands:** marked as Terminal. Copying leaves out the `$`. Nothing is ever run.
+- **JSON:** checked, and marked when it isn't valid.
+- **Email:** a card with the subject by itself, **Copy draft** and **Edit**. What the AI says around it stays outside.
+- **Drafts:** the same card without a subject.
+- **Documents:** a longer text with headings gets a page of its own with **Copy Markdown**.
+- **Tables:** scroll sideways by themselves.
+- **Pictures in an answer** are shown as a link and not loaded, because loading one tells that website about you.
 
-**Android**
-- The model can be downloaded from the start page with one press, with its progress.
-- Back first closes what is open (list, menu, dialog, settings) before it leaves the app.
-- Releases can have a lasting signature, so that later versions install over them and keep everything. That
-  needs the secret described in part 3. Until it is there, only test builds with a throwaway signature are possible,
-  and their chats can't move to a later version.
+An edit in a draft is only for copying. It isn't saved in the chat.
 
-## 2. The three features
+**Decisions made along the way**
 
-1. **Edit, regenerate and copy.** Edit any earlier message, get another answer, and copy a message, an answer or a
-   block of code. Nothing is overwritten: each version keeps the messages that followed it, and arrows go
-   back and forth. A check mark and a short "Copied" confirm it.
-2. **Files.** Up to four pictures, PDFs, Word files or text files in a message, with previews and progress. The
-   contents decide what a file is. Long documents are cut to the parts that fit the question.
-3. **Search.** Finds chats by title, messages and answers, marks the words, and opens the chat at that place.
+- The icon stays as it was, since you asked to keep the visual identity. It shows a factory roof, from the old name.
+- The companies are marked with letters in one style, not with their logos, which belong to them.
+- **Grok** (xAI) and **Groq** are two different companies. Groq still works for anyone with a key, and only then shows in the list.
+- When a chat that has messages would go to another company, the app asks first, because the earlier messages go along.
+- If a chosen online model stops working, the app says so. It never moves to another model by itself.
 
-## 3. Dependencies and settings
+**A bug that was fixed:** version 3 could stop showing an answer in the middle of a list until the answer was
+finished. The new test, which writes answers letter by letter, found it.
 
-- **One new package:** `pypdf` 7.4 (BSD licence), which reads the text of PDFs. It has no compiled parts. Word files
-  and everything on the page need no new package.
-- **New app id** `app.aifactory.chat`. Versions 1 and 2 were signed with keys that are gone, so Android can't
-  update them. Version 3 installs beside them, and nothing on the phone is deleted.
-- **New repository secret** `SIGNING_PASSWORD` for the lasting signature, see `android/README.md`. The signing step has
-  not run yet.
-- **New setting** `FACTORY_HISTORY`: how much of a chat goes along with a new message.
-- Saved data keeps its format. A computer that updates keeps its chats, skills, keys, lines and workers. Old
-  replies by a line of workers still show every step and can still be corrected.
-- New files: `backend/assistant.py`, `conversation.py`, `readers.py`; `frontend/js/turns.js`, `side.js`, `attach.js`,
-  `markdown.js`, `sky.js`, `correct.js`; `android/signing_key.py`; `tests/test_assistant.py`, `try_page.py`,
-  `ask_real_model.py`, `samples.py`. Removed: `frontend/js/lines.js`, `workers.js`.
+## Files and components
 
-## 4. Test results
+| Suggested | In this project |
+|---|---|
+| ChatMessage | `frontend/js/turns.js` |
+| MarkdownRenderer | `frontend/js/markdown.js`, with `render.js` deciding which component shows what |
+| CodeBlock | `frontend/js/code-block.js`, `highlight.js` (new) |
+| WritingArtifact, EmailArtifact | `frontend/js/writing.js` (new) |
+| TableRenderer | `frontend/js/table.js` (new) |
+| FileAttachment | `frontend/js/attach.js` |
+| ModelSelector | `frontend/js/model-selector.js` (new) |
+| WelcomeScreen, PersonalizedGreeting | `frontend/js/welcome.js`, `greeting.js` (new) |
 
-GitHub runs all of this after every change. The same checks have to pass on `main` before a release is made.
+Also changed: `chat.js`, `main.js`, `ai.js`, `api.js`, `state.js`, `side.js`, `index.html` and `tailwind.css` on the page;
+`app.py`, `cloud.py`, `models.py`, `schemas.py`, `config.py` and `assistant.py` in the backend; the Android app's name,
+id and checks; and the tests.
 
-| What | How | Result |
+To show something new, write a component with `draw` and `update` and add it to the list in `render.js`.
+
+## Model providers
+
+| Provider | How it is reached | Tested with |
 |---|---|---|
-| Python tests | Stand-ins for Ollama and the companies | All passed |
-| The page in Google Chrome, phone and computer size | Stand-in for Ollama | 12 of 12 |
-| Everyday questions | **Real model** `qwen3.5:2b-q4_K_M` on a GitHub computer | 39 of 41 counted as right on the final build, 40 in an earlier run |
-| The same questions | **Real model** `qwen3:0.6b` | Many wrong, so the app warns about it |
-| The app on an emulator, Android 15 | **Real model** for everything that asks the AI | 28 of 28 |
+| Ollama, on the device | Its own API | A real model |
+| Grok (xAI), new | `api.grok.com`, Responses API, from xAI's documentation of December 2026 | Stand-in. The real address refused a wrong key as expected |
+| OpenAI, Gemini, Claude, Groq | As before | Stand-ins. Groq's real address also refused a wrong key |
 
-- The questions cover facts, sums, translation, code, writing, ideas, follow-ups, a long document and a picture. "How
-  many letter in the alphabet?" was answered "There are 26 letters in the English alphabet."
-- A question counts as right when the expected word is in the answer. That is a rough measure: a recipe
-  "for 10 people" counted, though the amounts hadn't been raised.
-- The wrong ones were about Tagalog: the word for "Good morning", and a question in Tagalog about the capital of the
-  Philippines, which was once answered with a time of day. In English it answered Manila.
-- On the emulator: install, both splash screens, downloading the model, plain questions, a follow-up,
-  answering with the internet off, going on in the background, a text file, a PDF, a picture, a web page,
-  installing the same app again over itself with everything kept, and connecting to a computer.
-- In some emulator runs, the page seemed half empty after switching between phone and computer. A closer look, with 28
-  round trips, showed that the page was complete and that the tool reading the emulator's screen had an old copy. The
-  check now opens the app again in that case. While looking for this, the connection to a computer was also made
-  simpler and stricter: a small encrypted tunnel in the app checks the computer's certificate itself (`Tunnel.java`).
-- An outside company was only tested with a stand-in.
+## Storage and configuration
 
-## 5. The APK
+- The name, whether the welcome was shown, the chosen model and the last model of each company are in the settings
+  of the app's own database, beside the chats. Older data is read as it is, and nothing is changed or lost.
+- The look (light or dark) stays where it was.
+- New: `GET /api/settings`. `PUT /api/settings` changes only what is given, and refuses a model that can't be used.
+- `FACTORY_GROK_URL` exists for the tests only.
+- **New app id** `app.agenticai102`, so this version installs beside the earlier ones.
 
-`ai-factory.apk`, 55 MB, version 3.0, is on the repository's **Releases** page as **v3.0-test1**, from GitHub build
-52324558337. SHA-256: `1f83dd7bca243cde8da5592aa48633ddfc028b9ba3b2d95ec262e1e97a011778`. It is for 64-bit phones
-(arm64) with Android 8.0 or newer. The emulator ran the x86_64 build of the same code, because GitHub's computers can't run
-the arm64 one.
+## Dependencies
 
-**It has a throwaway signature.** A later version can't install over it, and its chats and models can't move there.
+None were added. The colors for code are about 150 lines of the app's own.
 
-## 6. Limits, and what was not tested
+## Security
 
-- **Not tested:** this version on a real phone. Version 2 did run on a Poco F5. Also not tested: how fast version 3
-  is there, battery use, other Android versions than 15, TalkBack, and a real key of an outside company.
-- **Old chats:** the chats and models of the installed version 2 can't be moved over. They stay in the old app.
-- **Small models make mistakes.** `qwen3.5:2b` was right on most test questions, not on all. `qwen3:0.6b` often gets
-  facts wrong, whatever it is told, so it should only be used on phones with little memory.
-- **Pictures** need a model that can see, such as `qwen3.5:2b-q4_K_M`. On a phone's processor this takes longer
-  than text. HEIC photos can't be opened. The app doesn't take photos itself.
-- **PDFs** without text (scans) are refused with a reason. Tables and layout in a PDF are lost, because only its words
-  are read.
-- **Long documents:** the model sees the parts that share words with the question. A question in other words than the
-  document's can miss the right part.
-- **Tagalog** and other languages are weaker than English with small models. See part 4.
-- **"Research"** means what the model knows and the links you add. The app doesn't search the web. That would need a
-  search service with its own key.
-- **Titles by the AI** are only made with a model on the device. With an outside company, the title comes from
-  your first message, so it costs nothing extra.
-- Chats stay on the device they were made on. Moving them between a phone and a computer would need a sync
-  service or an export, and neither exists yet.
+- Keys stay in the backend, in a file only the app (or your user account) can read. On Android that is the app's private
+  storage, which Android encrypts together with the phone. They are never sent to the page, logged, or put in the APK.
+- Everything an AI writes becomes plain page elements, never HTML. Only http and https links work. A test with a
+  script in an answer shows it as text.
+- Every choice of a model is checked in the backend, when it is chosen and again when a message is sent.
+- Your name never goes to an AI. A test checks what is sent.
+- A message can't be sent twice: Send is off while one is on its way, and the backend refuses a second one.
+
+## Testing
+
+RESULTS
+
+## Limits, and what needs more backend support
+
+- **No real key was used**, so an answer from the real Grok, OpenAI, Gemini, Claude or Groq hasn't been seen yet.
+- **Not tested:** this version on a real phone, other Android versions than 15, and TalkBack.
+- **Drafts are recognised** by what you ask for ("write an email", "draft an invitation") and by the marks in the answer.
+  In languages other than English and Tagalog, a draft may show as ordinary text. Nothing gets lost then.
+- **Files made by the AI:** it writes text, and can't make real files such as Word or PDF. The app doesn't pretend to.
+  That would need a part of the backend that builds them.
+- **Pictures made by the AI** would need a picture model and a place to keep them.
+- **Keys in Android's Keystore** would protect them further on a phone that is unlocked and rooted. That needs a small
+  bridge between the app and its Python part.
+- Small models make mistakes, and handle Tagalog poorly. See Testing.
+
+## The APK and its signature
+
+APKPART

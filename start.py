@@ -1,4 +1,4 @@
-"""Start AI Factory with one command: python start.py
+"""Start Agentic AI 102 with one command: python start.py
 
 The first time, this makes a private Python folder (.venv) next to this file and
 installs the packages listed in requirements.txt into it.
@@ -18,7 +18,7 @@ STAMP = VENV / "installed.txt"
 
 def main():
     if sys.version_info < (3, 10):
-        sys.exit("AI Factory needs Python 3.10 or newer. Get it from python.org.")
+        sys.exit("Agentic AI 102 needs Python 3.10 or newer. Get it from python.org.")
 
     wanted = (ROOT / "requirements.txt").read_text()
     if not PYTHON.exists() or not STAMP.exists() or STAMP.read_text() != wanted:

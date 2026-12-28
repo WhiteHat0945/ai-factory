@@ -11,11 +11,11 @@ async function call(method, path, body) {
   } catch {
     throw new Error(document.documentElement.dataset.runsOn === "phone"
       ? "The app isn't answering. Close it and open it again."
-      : "AI Factory isn't answering. Start it again on the computer with: python start.py");
+      : "Agentic AI 102 isn't answering. Start it again on the computer with: python start.py");
   }
   if (reply.status === 204) return null;
   const data = await reply.json().catch(() => null);
-  if (!reply.ok) throw new Error(data?.detail ?? `AI Factory answered with error ${reply.status}.`);
+  if (!reply.ok) throw new Error(data?.detail ?? `Agentic AI 102 answered with error ${reply.status}.`);
   return data;
 }
 
@@ -33,7 +33,7 @@ function upload(path, file, onProgress) {
       let data = null;
       try { data = JSON.parse(request.responseText); } catch { /* explained below */ }
       if (request.status === 201 && data) resolve(data);
-      else reject(new Error(data?.detail ?? `AI Factory answered with error ${request.status}.`));
+      else reject(new Error(data?.detail ?? `Agentic AI 102 answered with error ${request.status}.`));
     });
     request.addEventListener("error", () => reject(new Error("The upload didn't get through. Check the connection and try again.")));
     request.addEventListener("timeout", () => reject(new Error("The upload took too long. Try again.")));
@@ -49,7 +49,9 @@ export const api = {
   // The key only ever travels this way. The backend never sends one back.
   saveKey: (company, key) => call("PUT", `/companies/${company}/key`, { key }),
   removeKey: (company) => call("DELETE", `/companies/${company}/key`),
-  setDefaultModel: (name) => call("PUT", "/settings", { default_model: name }),
+  settings: () => call("GET", "/settings"),
+  // `default_model`, `name` and `welcomed`. Only what is given is changed.
+  saveSettings: (changes) => call("PUT", "/settings", changes),
 
   skills: () => call("GET", "/skills"),
   skill: (id) => call("GET", `/skills/${id}`),

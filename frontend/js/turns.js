@@ -1,11 +1,11 @@
-// One message and its reply, with everything that can be done with them.
+// ChatMessage: one message and its reply, with everything that can be done with them.
 
 import { api, isFinished } from "./api.js";
 import { fileCard } from "./attach.js";
 import { makeForm, makeStep } from "./correct.js";
 import { compareTexts } from "./diff.js";
 import { copyTemplate, copyText, findLinks, once } from "./dom.js";
-import { markdownBox } from "./markdown.js";
+import { answerBox } from "./render.js";
 import { state } from "./state.js";
 import { amountWords, runWords, sourceWords, waitWords } from "./steps.js";
 
@@ -25,7 +25,7 @@ export function makeTurn(turn, { getChat, change, say }) {
   let comparing = false;
   let busy = false;
   let slow = 0;
-  const answer = markdownBox(part("answer-text"));
+  const answer = answerBox(part("answer-text"));
   const form = makeForm(part, () => run, () => drawActions(busy), change);
   const byLine = () => !run.kind; // made by a line of workers, not by the assistant
 
@@ -143,7 +143,7 @@ export function makeTurn(turn, { getChat, change, say }) {
     part("compare").textContent = comparing ? "Hide changes" : "Show changes";
     if (comparing) return;
     part("compared").hidden = true;
-    answer.set(last.output, last.status === "running" && Boolean(last.output));
+    answer.set(last.output, last.status === "running" && Boolean(last.output), run.kind);
   }
 
   // Mark what is new and what is gone compared with the version before this one.

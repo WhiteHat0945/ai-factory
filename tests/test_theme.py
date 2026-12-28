@@ -23,6 +23,8 @@ PAIRS = [
     ("fault", ["sky", "page", "side", "card", "mist"], 4.5),
     ("on-brand", ["brand", "brand-deep", "fault"], 4.5),
     ("card", ["ink", "soft"], 4.5),
+    *((f"code-{part}", ["side"], 4.5) for part in ("word", "text", "number", "name")),
+    ("warn-text", ["side", "mist"], 4.5),
     ("edge", ["page", "card"], 3),
     ("brand", ["page", "card"], 3),
     ("warn", ["page", "card"], 3),

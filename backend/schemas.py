@@ -76,6 +76,10 @@ class ModelIn(BaseModel):
 
 
 class SettingsIn(BaseModel):
+    """Only what is given is changed."""
     default_model: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
-    ]
+    ] | None = None
+    # What the person likes to be called. Empty when they'd rather not say.
+    name: Annotated[str, StringConstraints(max_length=200)] | None = None
+    welcomed: bool | None = None  # whether the first welcome was shown

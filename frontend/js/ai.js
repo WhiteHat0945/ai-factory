@@ -53,7 +53,8 @@ function drawCompanies() {
     part("label").htmlFor = field.id;
     part("name").textContent = name;
     // Keep a company open that is being worked on.
-    element.querySelector("details").open = open.has(name);
+    element.querySelector("details").open = open.has(name) || wanted === id;
+    part("about").hidden = id !== "groq";
     part("state").textContent = error ?? (hasKey ? `Key saved, ${models.length} models` : "No key");
     part("state").classList.toggle("text-fault", Boolean(error));
     part("label").textContent = hasKey ? `Replace the ${name} API key` : `${name} API key`;
@@ -87,7 +88,7 @@ function drawCompanies() {
     });
     part("remove").addEventListener("click", async () => {
       const sure = await confirmDelete(`Remove the ${name} key?`,
-        `AI Factory can't use ${name} until you add a key again. This doesn't cancel the key at ${name}.`,
+        `Agentic AI 102 can't use ${name} until you add a key again. This doesn't cancel the key at ${name}.`,
         "Remove key", "Keep key");
       if (!sure) return;
       try {
@@ -123,16 +124,32 @@ export function showAI(open) {
   $("company-list").replaceChildren();
   if (!open) return;
   drawCompanies();
+  if (wanted) {
+    const field = $(`key-${wanted}`);
+    field?.scrollIntoView({ block: "center" });
+    if (state.here) field?.focus({ preventScroll: true });
+    wanted = null;
+  }
   checkAI({ companies: true });
 }
 
 // Use this model for every answer from now on.
+export async function chooseModel(name) {
+  state.profile = await api.saveSettings({ default_model: name });
+  state.ai.default_model = name;
+  draw();
+  tellPage();
+}
+
+// Show this company's key as soon as these settings are open.
+let wanted = null;
+export function openCompany(id) { wanted = id; }
+
 async function use(name) {
   say("");
   $("ai-next").hidden = true;
   try {
-    await api.setDefaultModel(name);
-    state.ai.default_model = name;
+    await chooseModel(name);
   } catch (problem) {
     say(problem.message);
   }

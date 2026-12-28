@@ -25,7 +25,7 @@ public final class WorkService extends Service {
         try {
             context.startForegroundService(new Intent(context, WorkService.class));
         } catch (IllegalStateException e) {
-            Log.w("AI Factory", "Android didn't let the work go on in the background");
+            Log.w("AgenticAI", "Android didn't let the work go on in the background");
         }
     }
 

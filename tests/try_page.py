@@ -15,9 +15,10 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from tests import fake_ollama
+from tests import fake_companies, fake_ollama
 from tests.samples import pdf, red_circle
 from tests.test_app import Factory
+from tests.test_companies import company_urls
 
 BIG = "What should I know about sourdough?"
 
@@ -69,9 +70,36 @@ class Trial:
 
     # ---- The checks ----
 
+    def welcomes_once(self):
+        page = self.page
+        expect(page.locator("#welcome-title")).to_have_text("Welcome to Agentic AI 102")
+        expect(page.locator("#welcome-name")).to_be_focused()
+        self.fits()
+        self.picture("0-welcome")
+        page.locator("#welcome-name").fill("Von <b>")
+        page.keyboard.press("Enter")
+        expect(page.locator("#welcome")).to_be_hidden()
+        page.reload()
+        expect(page.locator("html[data-ready]")).to_be_attached()
+        expect(page.locator("#welcome")).to_be_hidden()
+
+    def greets_by_name_and_time(self):
+        page = self.page
+        said = []
+        for _ in range(12):
+            page.locator("#new-chat").click()
+            said.append(page.locator("#greeting").inner_text())
+        assert all(", Von <b>" in words for words in said), said
+        assert all(one != other for one, other in zip(said, said[1:])), f"The same greeting twice: {said}"
+        assert len(set(said)) > 3, said
+        by_hour = page.evaluate("import('/js/greeting.js').then(m => [8, 13, 20, 2].map(h => [m.greetings(h, 'Ana')[0], ...m.greetings(h)]))")
+        assert [words[0] for words in by_hour] == [
+            "Good morning, Ana!", "Good afternoon, Ana!", "Good evening, Ana!", "Good evening, Ana!"], by_hour
+        assert all("," not in text.split(".")[0] and "{" not in text and "undefined" not in text for text in sum((w[1:] for w in by_hour), [])), by_hour
+
     def starts_ready_to_type(self):
         page = self.page
-        expect(page.get_by_role("heading", name="What can I help with?")).to_be_visible()
+        expect(page.locator("#greeting")).to_be_visible()
         expect(page.locator("#chat-text")).to_be_visible()
         for gone in ("Blog post", "Quick answer", "Lines"):
             assert page.get_by_text(gone, exact=True).count() == 0, f"{gone} is still there"
@@ -122,6 +150,140 @@ class Trial:
         turn.get_by_role("button", name="Copy the answer").click()
         time.sleep(0.2)
         assert "```python" in self.page.evaluate("navigator.clipboard.readText()")
+
+    def shows_each_kind_its_own_way(self):
+        page = self.page
+        page.locator("#new-chat").click()
+        turn = self.ask("Write an e-mail to my landlord")
+        card = turn.locator(".artifact")
+        expect(card.locator("h3").first).to_have_text("Email")
+        expect(card.locator("[data-subject]")).to_have_text("Leaking kitchen tap")
+        expect(turn.locator(".answer > p").first).to_have_text("Here's an email you could send:")
+        expect(turn.locator(".answer > p").last).to_contain_text("more formal")
+        card.get_by_role("button", name="Copy draft").click()
+        time.sleep(0.2)
+        copied = page.evaluate("navigator.clipboard.readText()")
+        assert copied.startswith("Hi Sam,") and "**" not in copied and "formal" not in copied, copied
+        self.picture("d-email")
+        card.get_by_role("button", name="Edit").click()
+        card.locator("textarea").fill("Hi Sam, please call me.")
+        card.get_by_role("button", name="Done").click()
+        expect(card.locator("[data-body]")).to_have_text("Hi Sam, please call me.")
+        card.get_by_role("button", name="Copy draft").click()
+        time.sleep(0.2)
+        assert page.evaluate("navigator.clipboard.readText()") == "Hi Sam, please call me."
+        turn = self.ask("Write an invitation for Saturday")
+        expect(turn.locator(".artifact h3").first).to_have_text("Draft")
+        turn = self.ask("Write a report on rye")
+        expect(turn.locator(".artifact h3").first).to_have_text("Document")
+        expect(turn.locator(".artifact-body h4")).to_have_count(2)
+        self.fits()
+        self.picture("e-document")
+        turn = self.ask("What is on my packing list?")
+        expect(turn.locator("li.check")).to_have_count(2)
+        expect(turn.locator("li.check[data-done=true]")).to_contain_text("Passport")
+        expect(turn.locator(".code[data-kind=terminal] [data-language]")).to_have_text("Terminal")
+        expect(turn.locator("[data-check]:visible")).to_have_text("Not valid JSON")
+        turn.get_by_role("button", name="Copy the commands").click()
+        time.sleep(0.2)
+        assert page.evaluate("navigator.clipboard.readText()").startswith("pip install")
+        assert turn.locator(".answer img, .answer a[href^=javascript]").count() == 0, "Something was loaded or can run"
+        expect(turn.get_by_role("link", name="Picture: A map")).to_have_count(1)
+        expect(turn).to_contain_text("<img src=x")
+        self.fits()
+        self.picture("f-kinds")
+        page.locator("#side-open").click()
+        page.get_by_role("link", name="Weekend bread class").last.click()  # the oldest one
+        expect(page.locator("#turns > li")).to_have_count(2)
+
+    def colors_code_and_survives_half_answers(self):
+        """The same text in one go and letter by letter has to look the same."""
+        texts = [
+            ['```python app.py\ndef f(x):\n    """Doc\n    more"""\n    return x  # yes\n```\nDone', ""],
+            ["Here is it:\n\nSubject: Hi\n\nDear Ana,\n\nThanks\n\nBest", "email"],
+            ["| a | b |\n|---|--:|\n| 1 | 2 |\n| 3 |\n\n- [ ] x\n  - y\n\n```js\nlet a = `x", ""],
+            ["Who is it for?", "write"],
+        ]
+        same = self.page.evaluate("""async (texts) => {
+          const { answerBox } = await import('/js/render.js');
+          const make = () => Object.assign(document.createElement('div'), { className: 'answer' });
+          return texts.map(([text, kind]) => {
+            const one = make(), two = make();
+            answerBox(one).set(text, false, kind);
+            const slow = answerBox(two);
+            for (let i = 1; i <= text.length; i += 1) slow.set(text.slice(0, i), true, kind);
+            slow.set(text, false, kind);
+            const alike = one.childNodes.length === two.childNodes.length && [...one.childNodes].every((node, i) => node.isEqualNode(two.childNodes[i]));
+            return [alike, one.innerHTML];
+          });
+        }""", texts)
+        for fits, html in same:
+            assert fits, f"Growing gave something else than: {html}"
+        python = same[0][1]
+        assert "tok-word" in python and "tok-note" in python and "app.py" in python, python
+        assert "artifact" in same[1][1] and "artifact" not in same[3][1], "A question back isn't a draft"
+
+    def chooses_models(self):
+        page = self.page
+        page.locator("#new-chat").click()
+        button, menu = page.locator("#model-button"), page.locator("#model-menu")
+        expect(button).to_have_text("qwen3.5 4b")
+        button.click()
+        expect(menu.locator("#model-local [data-model]")).to_have_count(8)
+        expect(menu.locator("[aria-current]")).to_contain_text("qwen3.5 4b")
+        for name in ("Grok", "OpenAI", "Gemini", "Claude"):
+            row = menu.locator(f"[data-provider={name.lower()}]")
+            expect(row).to_contain_text("API key required")
+            assert row.locator("[data-model]").count() == 0, f"{name} can be chosen without a key"
+        assert menu.locator("[data-provider=groq]").count() == 0
+        self.picture("g-models")
+        self.fits()
+        menu.get_by_role("button", name="Add a Grok key").click()
+        expect(page.locator("#key-grok")).to_be_visible()
+        page.locator("#key-grok").fill("wrong-key-000000")
+        page.get_by_role("button", name="Save Grok key").click()
+        expect(page.locator("#ai-message")).to_contain_text("Grok didn't accept")
+        for company in ("grok", "claude"):
+            if not page.locator(f"#key-{company}").is_visible():
+                page.locator("#company-list summary").filter(has_text="Grok" if company == "grok" else "Claude").first.click()
+            page.locator(f"#key-{company}").fill(fake_companies.GOOD_KEY)
+            page.locator("form").filter(has=page.locator(f"#key-{company}")).get_by_role("button", name="Save").click()
+            expect(page.locator("#ai-next")).to_contain_text("key saved")
+        assert fake_companies.GOOD_KEY not in page.content()
+        page.locator("#chat-link").click()
+        self.ask("A secret for this device only")
+        button.click()
+        menu.locator("[data-provider=claude] summary").click()
+        self.picture("h-models-online")
+        menu.locator("[data-model='claude::good']").click()
+        expect(page.locator("#confirm-title")).to_have_text("Use Claude in this chat?")
+        page.locator("#confirm-no").click()
+        expect(button).to_have_text("qwen3.5 4b")
+        assert not fake_companies.SEEN, "Something went to a company before that was chosen"
+        button.click()
+        if not menu.locator("[data-provider=claude][open]").count():
+            menu.locator("[data-provider=claude] summary").click()
+        menu.locator("[data-model='claude::good']").click()
+        page.locator("#confirm-yes").click()
+        expect(button).to_have_text("Claude good")
+        expect(page.locator("#chat-where")).to_contain_text("Earlier messages of this chat go along")
+        self.picture("i-online")
+        turn = self.ask("And now?")
+        expect(turn.locator(".answer")).to_have_text("Hello from Claude")
+        page.locator("#new-chat").click()
+        page.reload()
+        expect(button).to_have_text("Claude good")  # kept for the next chat and the next time
+        fake_companies.NAMES.remove("good")
+        button.click()
+        page.keyboard.press("Escape")
+        fake_companies.NAMES.append("good")
+        expect(button).to_be_focused()
+        button.click()
+        menu.locator("[data-model='qwen3.5:4b']").click()
+        expect(button).to_have_text("qwen3.5 4b")
+        expect(menu).to_be_hidden()
+        page.locator("#side-open").click()
+        page.get_by_role("link", name="Weekend bread class").last.click()  # the oldest one
 
     def edits_and_answers_again(self):
         page = self.page
@@ -192,13 +354,13 @@ class Trial:
         page.locator("#chat-delete").click()
         page.locator("#confirm-no").click()
         self.side()
-        expect(page.locator("#chat-list a")).to_have_count(2)
+        chats = page.locator("#chat-list a").count()
         page.get_by_role("button", name="Rename or delete Plans for the café").click()
         page.locator("#chat-delete").click()
         self.picture("9-delete")
         page.locator("#confirm-yes").click()
         self.side()
-        expect(page.locator("#chat-list a")).to_have_count(1)
+        expect(page.locator("#chat-list a")).to_have_count(chats - 1)
         page.keyboard.press("Escape")
 
     def keeps_everything(self):
@@ -209,6 +371,12 @@ class Trial:
     def settings_are_simple(self):
         self.side()
         self.page.locator("#settings-link").click()
+        expect(self.page.locator("#view-general")).to_be_visible()
+        self.picture("9-general")
+        self.page.locator("#name").fill("")
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        expect(self.page.locator("#toast")).to_contain_text("Saved")
+        self.page.get_by_role("link", name="AI models", exact=True).click()
         expect(self.page.locator("#view-ai")).to_be_visible()
         assert self.page.get_by_role("link", name="Workers").count() == 0
         self.fits()
@@ -235,9 +403,13 @@ class Trial:
         context.close()
 
     def nothing_went_wrong_in_the_page(self):
-        assert not self.troubles, self.troubles
+        # The key that was wrong on purpose is a "400" in the browser's own notes.
+        troubles = [text for text in self.troubles if "400 (Bad Request)" not in text]
+        assert not troubles, troubles
 
-    CHECKS = [starts_ready_to_type, sky_moves_and_rests, answers_with_markdown, titles_itself, copies_code_and_answers,
+    CHECKS = [welcomes_once, starts_ready_to_type, sky_moves_and_rests, answers_with_markdown, titles_itself,
+              greets_by_name_and_time, copies_code_and_answers, shows_each_kind_its_own_way,
+              colors_code_and_survives_half_answers, chooses_models,
               edits_and_answers_again, takes_files, renames_searches_and_deletes, keeps_everything,
               settings_are_simple, works_with_the_keyboard, nothing_went_wrong_in_the_page]
 
@@ -249,6 +421,9 @@ def main(folder):
     threading.Thread(target=ollama.serve_forever, daemon=True).start()
     failed = 0
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as data, sync_playwright() as player:
+        companies = fake_companies.serve()
+        threading.Thread(target=companies.serve_forever, daemon=True).start()
+        os.environ.update(company_urls(companies.server_port))
         app = Factory(ollama.server_port, data)
         browser = player.chromium.launch(channel="chrome")
         try:

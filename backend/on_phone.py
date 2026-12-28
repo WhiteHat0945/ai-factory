@@ -115,7 +115,7 @@ def gate(app, secret):
             if not hmac.compare_digest(shown.encode(), secret.encode()):
                 from .phone import answer
 
-                return await answer(send, 401, "Only the AI Factory app can open this.")
+                return await answer(send, 401, "Only the Agentic AI 102 app can open this.")
         await app(scope, receive, send)
     return guarded
 

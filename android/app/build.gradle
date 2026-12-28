@@ -18,11 +18,11 @@ android {
     defaultConfig {
         // Another name than versions 1 and 2 had. Their signing key is gone, so this version can't
         // replace them. It installs beside them instead, and nothing gets deleted.
-        applicationId = 'app.aifactory.chat'
+        applicationId = 'app.agenticai102'
         minSdk = 26        // Android 8.0
         targetSdk = 35
-        versionCode = 3
-        versionName = '3.0'
+        versionCode = 4
+        versionName = '4.0'
     }
     // One APK for phones, and one for the emulator on GitHub's computers, which have
     // another kind of processor. Ollama is built for each by parts/build_ollama.sh.

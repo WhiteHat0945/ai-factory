@@ -365,7 +365,7 @@ public final class MainActivity extends Activity {
             view.evaluateJavascript("!document.body || document.documentElement.hasAttribute('data-starting')", stuck -> {
                 if (web != view || failed || !"true".equals(stuck)) return;
                 if (attempt > 2) { showOffline(R.string.offline_text); return; }
-                Log.w("AIFactory", "The page didn't start, so it is loaded again");
+                Log.w("AgenticAI", "The page didn't start, so it is loaded again");
                 view.reload();
                 makeSure(view, attempt + 1);
             });

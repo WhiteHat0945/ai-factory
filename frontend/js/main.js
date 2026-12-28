@@ -1,18 +1,21 @@
 // Starts the page and switches between its views.
 
 import { checkAI, setUpAI, showAI } from "./ai.js";
-import { drawChat, openChat, setUpChat } from "./chat.js";
+import { drawChat, greet, openChat, setUpChat } from "./chat.js";
 import { $, hideNotice, showNotice } from "./dom.js";
 import { drawJobs, openJob, setUpJobs } from "./jobs.js";
 import { checkPhone, setUpPhone, showPhone } from "./phone.js";
 import { setUpSky } from "./sky.js";
+import { loadChats } from "./side.js";
 import { drawSkills, setUpSkills } from "./skills.js";
-import { loadFactory } from "./state.js";
+import { loadFactory, state } from "./state.js";
+import { drawProfile, setUpWelcome, welcome } from "./welcome.js";
 
-const views = ["chat", "ai", "skills", "phone", "jobs", "job"];
+const views = ["chat", "general", "ai", "skills", "phone", "jobs", "job"];
 
 function drawEverything() {
   drawSkills();
+  drawProfile();
   drawChat();
 }
 
@@ -52,6 +55,7 @@ setUpSkills({ onChange: drawEverything });
 setUpPhone();
 setUpJobs();
 setUpSky();
+setUpWelcome({ onChange: greet });
 $("notice-close").addEventListener("click", hideNotice);
 
 // The side list is a popover on a phone. Close it once something in it was chosen, and
@@ -63,7 +67,7 @@ matchMedia("(width >= 64rem)").addEventListener("change", closeSide);
 // For Back in the Android app: close what lies over the page, and say whether there was anything.
 window.factoryBack = () => {
   const dialog = document.querySelector("dialog[open]");
-  const menu = document.querySelector("#chat-menu:popover-open");
+  const menu = document.querySelector("#chat-menu:popover-open, #model-menu:popover-open");
   if (dialog) dialog.querySelector("[data-cancel], #rename-cancel, #confirm-no").click();
   else if (menu) menu.hidePopover();
   else if ($("side").matches(":popover-open")) closeSide();
@@ -74,10 +78,11 @@ window.factoryBack = () => {
 };
 
 try {
-  await Promise.all([checkPhone(), loadFactory()]);
+  await Promise.all([checkPhone(), loadFactory(), loadChats()]);
   drawEverything();
   addEventListener("hashchange", show);
   await show();
+  if (!state.profile.welcomed) welcome();
 } catch (problem) {
   $("view-chat").hidden = false;
   showNotice(problem);

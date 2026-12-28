@@ -4,14 +4,15 @@ import { api } from "./api.js";
 
 export const state = {
   ai: { running: false, models: [], default_model: "", error: null },
+  profile: { name: "", welcomed: true, last_models: {} }, // the name to use, and the last model of each company
   skills: [], // name, type and size of every skill, without its text
   here: true, // false in the phone app, where keys and phones can't be managed
   device: "computer", // "phone" when the whole factory runs inside the Android app
-  companies: [], // Groq, Claude, OpenAI and Gemini: whether a key is set, and their models
+  companies: [], // Grok, OpenAI, Gemini, Claude and Groq: whether a key is set, and their models
 };
 
 export async function loadFactory() {
-  state.skills = await api.skills();
+  [state.skills, state.profile] = await Promise.all([api.skills(), api.settings()]);
 }
 
 // ---- Models ----
@@ -33,7 +34,7 @@ export function problemWith(models) {
   return null;
 }
 
-const companyNames = { groq: "Groq", claude: "Claude", openai: "OpenAI", gemini: "Gemini" };
+const companyNames = { grok: "Grok", openai: "OpenAI", gemini: "Gemini", claude: "Claude", groq: "Groq" };
 
 // The company a model belongs to, or null for a model on this computer.
 export function companyOf(model) {

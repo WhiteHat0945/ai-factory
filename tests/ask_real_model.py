@@ -36,6 +36,7 @@ QUESTIONS = [
     ("If a shirt costs 500 pesos and is 20% off, how much do I pay?", r"\b400\b"),
     ("Translate to Tagalog: Good morning", r"(?i)magandang umaga"),
     ("How do you say thank you in Japanese?", r"(?i)arigat|ありがとう"),
+    ("Write an email to my landlord about a leaking tap", r"(?i)subject:.*\n[\s\S]*(tap|leak)"),
     ("Ano ang kabisera ng Pilipinas?", r"Maynila|Manila"),
     ("Write a python function that adds two numbers", r"(?s)```.*def .*return"),
     ("how do I center a div in css", r"(?s)(flex|grid|margin).*(center|auto)"),

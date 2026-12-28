@@ -27,11 +27,11 @@ from tests.test_app import Factory  # noqa: E402
 
 SDK = Path(os.environ.get("ANDROID_HOME", ""))
 ADB = os.environ.get("ADB") or str(SDK / "platform-tools" / "adb")
-APP = "app.aifactory.chat"
+APP = "app.agenticai102"
 PORT = 8443
 COMPUTER = f"10.0.2.2:{PORT}"  # what every emulator calls the computer it runs on
 ANSWER = "Answer to: "  # how the stand-in's text starts
-START = "What can I help with?"
+START = "Your message stays on this"  # only the empty start page says so
 MESSAGE = "the message box"
 FILE_WORDS = "Rye is 5 dollars"
 MODEL = "qwen3.5:2b-q4_K_M"  # a real one, 1.9 GB, and the one that phones with 8 GB or more start with
@@ -135,6 +135,7 @@ class Trial:
 
     def start_factory(self):
         self.factory = Factory(self.ollama.server_port, self.data, FACTORY_PHONE_PORT=str(PORT))
+        self.factory.http.put("/api/settings", json={"welcomed": True}).raise_for_status()
 
     def code(self):
         return self.factory.http.post("/api/phone/code").raise_for_status().json()["code"]
@@ -183,7 +184,12 @@ class Trial:
         shell("am", "start", "-n", f"{APP}/app.aifactory.phone.MainActivity")
         for moment in ("a", "b", "c"):
             self.picture(f"00-splash-{moment}")
-        wait_for(START, seconds=180)
+        wait_for("Welcome to Agentic AI 102", seconds=180)
+        self.picture("01-welcome")
+        write(MESSAGE, "Von")  # the only field on that screen
+        press("=Continue")
+        wait_for(START)
+        wait_for(", Von")  # one of the greetings, with the name in it
         assert seen(screen(), "Connect to your computer") is None
         wait_for("needs an AI model")
 
@@ -206,6 +212,25 @@ class Trial:
             assert time.monotonic() < until, "The download never finished"
             time.sleep(3)
         assert seen(nodes, "needs an AI model") is None, "The download failed"
+
+    def shows_the_models(self):
+        """The list beside Send has the real model, and the companies without a key can't be used."""
+        press("Model: qwen3.5 2b")
+        wait_for("API key required")
+        nodes = screen()
+        for words in ("=On this phone", "=Online", "=Grok", "=OpenAI", "=Gemini", "=Claude", "Add a Grok key"):
+            assert seen(nodes, words) is not None, f"{words} isn't in the list"
+        assert seen(nodes, "=Groq") is None, "Groq shows without a key"
+        self.picture("19-models")
+        shell("input", "keyevent", "KEYCODE_BACK")
+        wait_for(START)
+
+    def writes_an_email(self):
+        shown = self.ask("Write an email to my landlord about a leaking tap", new=True)
+        assert "Copy draft" in shown and "Subject" in shown, "The email didn't get a card of its own"
+        self.picture("21-email")
+        shown = self.ask("Write a python function that adds two numbers", new=True)
+        assert "Python" in shown and "Copy the code" in shown, "The code didn't get a panel of its own"
 
     def answers_plain_questions(self):
         assert "26" in self.ask("How many letter in the alphabet", new=True)
@@ -305,10 +330,12 @@ class Trial:
     def reaches_an_outside_company(self):
         """With a key that is wrong on purpose. No real key is used in any test."""
         self.settings("AI models")
-        press("=Groq", "Groq")
-        write(KEY, "this-is-not-a-real-key")
-        press("Save Groq key")
-        wait_for("didn't accept your API key", seconds=40)
+        for name in ("Grok", "Groq"):
+            press(f"={name}")
+            write(KEY, "this-is-not-a-real-key")
+            press(f"Save {name} key")
+            wait_for(f"{name} didn't accept your API key", seconds=40)
+            press(f"={name}")  # closes it again, so that one key box is left at a time
         press("Back to chat")
 
     def keeps_everything_after_an_update(self):
@@ -321,7 +348,10 @@ class Trial:
         wait_for(START, seconds=120)
         assert len(before) > 3 and self.titles() == before, "The chats changed"
         press("=Settings")
+        press("=AI models")
         wait_for("Delete " + MODEL, MODEL)
+        press("=General")
+        wait_for("Von")
 
     def can_use_a_computer_instead(self):
         self.settings("AI models")
@@ -371,7 +401,7 @@ class Trial:
             self.settings("AI models")
             press("=Use a computer")
             self.arrives("stays on this computer")
-        log = adb("logcat", "-d", "-s", "AIFactory:W", check=False).decode(errors="replace")
+        log = adb("logcat", "-d", "-s", "AgenticAI:W", check=False).decode(errors="replace")
         print(f"  The page had to be loaded again {log.count('loaded again')} times in 12 switches.")
 
     def chats(self):
@@ -435,7 +465,7 @@ class Trial:
         can_use_a_computer_instead, refuses_another_computer, pairs, switches_back_and_forth, chats, attaches_a_file,
         stays_paired_after_a_restart, notices_the_factory_is_off, comes_back_when_the_network_does,
         asks_again_when_removed, comes_back_to_the_phone,
-        downloads_a_real_model, answers_plain_questions, remembers_what_was_said, answers_without_internet,
+        downloads_a_real_model, shows_the_models, answers_plain_questions, writes_an_email, remembers_what_was_said, answers_without_internet,
         goes_on_in_the_background, reads_a_file, reads_a_pdf, looks_at_a_picture, opens_a_real_page,
         keeps_everything_after_an_update,
     ]
@@ -526,7 +556,7 @@ def main(apk, folder):
                     continue
                 text = base64.b64encode(small.getvalue()).decode()
                 print(f"PICTURE {path.stem}.jpg " + " ".join(text[i:i + 4000] for i in range(0, len(text), 4000)))
-    for line in re.findall(r"^.*(?:AI Factory|python\.std|FATAL).*$",
+    for line in re.findall(r"^.*(?:Agentic AI 102|python\.std|FATAL).*$",
                            (out / "log.txt").read_text(errors="replace"), re.M)[-60:]:
         print(line[:300])
     text = "### On the emulator, Android 15\n\n| Check | Result |\n|---|---|\n" + "".join(

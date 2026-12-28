@@ -13,9 +13,10 @@ from pathlib import Path
 
 from tests import fake_companies, fake_ollama, test_app
 from tests.fake_companies import GOOD_KEY, SEEN
+from tests.samples import red_circle
 from tests.test_app import Factory, free_port
 
-COMPANIES = {"groq": "Groq", "claude": "Claude", "openai": "OpenAI", "gemini": "Gemini"}
+COMPANIES = {"grok": "Grok", "openai": "OpenAI", "gemini": "Gemini", "claude": "Claude", "groq": "Groq"}
 
 
 def company_urls(port):
@@ -91,7 +92,33 @@ class TestCompanies(unittest.TestCase):
             _, _, body = [s for s in SEEN if s[0] == company][-1]
             self.assertIn("Work from the previous worker", json.dumps(body))
         self.assertNotIn("temperature", next(b for c, _, b in SEEN if c == "claude"))
-        self.assertIs(next(b for c, _, b in SEEN if c == "openai")["store"], False)
+        for company in ("openai", "grok"):
+            self.assertIs(next(b for c, _, b in SEEN if c == company)["store"], False)
+        self.assertEqual(next(b for c, _, b in SEEN if c == "grok")["input"][0]["role"], "system")
+
+    def test_choosing_a_model(self):
+        """Only what can be used is taken, and the last one of each company is remembered."""
+        def choose(model):
+            return self.http.put("/api/settings", json={"default_model": model})
+        before = self.http.get("/api/settings").json()["default_model"]
+        self.assertEqual(choose("grok::good").json()["default_model"], "grok::good")
+        self.assertEqual(choose("claude::long").json()["last_models"]["grok"], "grok::good")
+        self.assertIn("doesn't offer made-up", choose("claude::made-up").json()["detail"])
+        self.http.delete("/api/companies/gemini/key")
+        refused = choose("gemini::good")
+        self.assertEqual(refused.status_code, 503)
+        self.assertIn("needs an API key", refused.json()["detail"])
+        self.assertEqual(self.http.get("/api/status").json()["default_model"], "claude::long")
+        self.assertEqual(choose(before).status_code, 200)
+
+    def test_pictures_only_go_where_they_can_be_seen(self):
+        self.http.get("/api/companies?refresh=true")
+        file = self.http.post("/api/files?filename=a.png", content=red_circle()).json()
+        for model, status in (("grok::long", 409), ("grok::good", 201)):
+            self.http.put("/api/settings", json={"default_model": model})
+            r = self.http.post("/api/chats", json={"text": "What is it?", "files": [file["id"]]})
+            self.assertEqual(r.status_code, status, r.text)
+        self.http.put("/api/settings", json={"default_model": "qwen3.5:4b"})
 
     def test_wrong_key_is_not_saved(self):
         for company, shown in COMPANIES.items():
