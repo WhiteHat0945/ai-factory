@@ -70,16 +70,16 @@ GitHub runs all of this after every change. The same checks have to pass on `mai
 |---|---|---|
 | Python tests | Stand-ins for Ollama and the companies | All passed |
 | The page in Google Chrome, phone and computer size | Stand-in for Ollama | 12 of 12 |
-| Everyday questions | **Real model** `qwen3.5:2b-q4_K_M` on a GitHub computer | 40 of 41 counted as right |
+| Everyday questions | **Real model** `qwen3.5:2b-q4_K_M` on a GitHub computer | 39 of 41 counted as right on the final build, 40 in an earlier run |
 | The same questions | **Real model** `qwen3:0.6b` | Many wrong, so the app warns about it |
-| The app on an emulator, Android 15 | **Real model** for everything that asks the AI | 27 of 27 |
+| The app on an emulator, Android 15 | **Real model** for everything that asks the AI | 28 of 28 |
 
 - The questions cover facts, sums, translation, code, writing, ideas, follow-ups, a long document and a picture. "How
   many letter in the alphabet?" was answered "There are 26 letters in the English alphabet."
 - A question counts as right when the expected word is in the answer. That is a rough measure: a recipe
   "for 10 people" counted, though the amounts hadn't been raised.
-- The wrong one was in Tagalog: asked for the capital of the Philippines, the model answered with a time of day.
-  In English it answered Manila.
+- The wrong ones were about Tagalog: the word for "Good morning", and a question in Tagalog about the capital of the
+  Philippines, which was once answered with a time of day. In English it answered Manila.
 - On the emulator: install, both splash screens, downloading the model, plain questions, a follow-up,
   answering with the internet off, going on in the background, a text file, a PDF, a picture, a web page,
   installing the same app again over itself with everything kept, and connecting to a computer.
@@ -91,9 +91,12 @@ GitHub runs all of this after every change. The same checks have to pass on `mai
 
 ## 5. The APK
 
-Built on GitHub for 64-bit phones (arm64), Android 8.0 or newer, and put on the repository's **Releases** page as a test
-version. The release page names the build and the file's SHA-256. The emulator runs the x86_64 build of the same code,
-because GitHub's computers can't run the arm64 one.
+`ai-factory.apk`, 55 MB, version 3.0, is on the repository's **Releases** page as **v3.0-test1**, from GitHub build
+52324558337. SHA-256: `1f83dd7bca243cde8da5592aa48633ddfc028b9ba3b2d95ec262e1e97a011778`. It is for 64-bit phones
+(arm64) with Android 8.0 or newer. The emulator ran the x86_64 build of the same code, because GitHub's computers can't run
+the arm64 one.
+
+**It has a throwaway signature.** A later version can't install over it, and its chats and models can't move there.
 
 ## 6. Limits, and what was not tested
 
@@ -108,7 +111,7 @@ because GitHub's computers can't run the arm64 one.
   are read.
 - **Long documents:** the model sees the parts that share words with the question. A question in other words than the
   document's can miss the right part.
-- **Tagalog** and other languages are weaker than English with small models. See the wrong answer in part 4.
+- **Tagalog** and other languages are weaker than English with small models. See part 4.
 - **"Research"** means what the model knows and the links you add. The app doesn't search the web. That would need a
   search service with its own key.
 - **Titles by the AI** are only made with a model on the device. With an outside company, the title comes from
