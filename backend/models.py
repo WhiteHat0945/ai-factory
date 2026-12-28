@@ -6,6 +6,7 @@ outside company: "groq::llama-3.3-70b-versatile". The app never swaps one for an
 
 import asyncio
 import time
+from contextlib import aclosing
 
 from .cloud import COMPANIES
 from .errors import AIError, RateLimited
@@ -97,18 +98,25 @@ class Models:
         company_id, name = split(model)
         return await self.local.context(name) if company_id is None else None
 
-    async def chat(self, model, system, user, temperature):
+    async def sees(self, model):
+        """Whether a model can look at pictures. None when nobody says so beforehand."""
+        company_id, name = split(model)
+        return await self.local.sees(name) if company_id is None else None
+
+    async def chat(self, model, system, messages, temperature):
         company_id, name = split(model)
         if company_id is None:
-            async for piece in self.local.chat(name, system, user, temperature):
-                yield piece
+            # Closed at once when the reader stops early, so that Ollama stops too.
+            async with aclosing(self.local.chat(name, system, messages, temperature)) as pieces:
+                async for piece in pieces:
+                    yield piece
             return
 
         company, key = self._company_and_key(company_id)
         for attempt in range(1, TRIES + 1):
             started = False
             try:
-                async for kind, value in company.chat(key, name, system, user, temperature):
+                async for kind, value in company.chat(key, name, system, messages, temperature):
                     started = started or kind == "text"
                     yield kind, value
                 return

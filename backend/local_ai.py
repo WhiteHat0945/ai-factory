@@ -1,7 +1,7 @@
 """Talks to Ollama, the program that runs the AI model on this computer.
 
 To use a different local AI program, replace this file: the rest of the app only
-needs `status()`, `check()` and `chat()`.
+needs `status()`, `check()`, `context()`, `sees()` and `chat()`.
 """
 
 import json
@@ -46,24 +46,39 @@ class LocalAI:
             base_url=base_url, trust_env=False, timeout=httpx.Timeout(10, connect=3)
         )
 
-        self.contexts = {}  # model -> how many tokens it can hold
+        self.known = {}  # model -> what Ollama says about it, see about()
 
     async def close(self):
         await self.http.aclose()
 
-    async def context(self, model):
-        """How many tokens to give this model: the app's setting, or less if it can't hold that."""
+    async def about(self, model):
+        """{"context": how many tokens it can hold, "vision": whether it can look at pictures}.
+        Each is None when Ollama doesn't say."""
         name = full_name(model)
-        if name not in self.contexts:
+        if name not in self.known:
             try:
                 reply = await self.http.post("/api/show", json={"model": model})
                 reply.raise_for_status()
-                info = reply.json().get("model_info") or {}
-                own = next(v for k, v in info.items() if k.endswith(".context_length"))
-                self.contexts[name] = max(512, int(own))
-            except (httpx.HTTPError, ValueError, TypeError, AttributeError, StopIteration):
-                return config.CONTEXT_TOKENS  # not known, so don't remember it
-        return min(config.CONTEXT_TOKENS, self.contexts[name])
+                said = reply.json()
+                info = said.get("model_info") or {}
+                own = next((v for k, v in info.items() if k.endswith(".context_length")), None)
+                skills = said.get("capabilities")
+                self.known[name] = {
+                    "context": max(512, int(own)) if own else None,
+                    "vision": "vision" in skills if isinstance(skills, list) else None,
+                }
+            except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+                return {"context": None, "vision": None}  # not known, so don't remember it
+        return self.known[name]
+
+    async def context(self, model):
+        """How many tokens to give this model: the app's setting, or less if it can't hold that."""
+        own = (await self.about(model))["context"]
+        return min(config.CONTEXT_TOKENS, own) if own else config.CONTEXT_TOKENS
+
+    async def sees(self, model):
+        """Whether it can look at pictures, or None when Ollama doesn't say."""
+        return (await self.about(model))["vision"]
 
     async def pull(self, model, quiet):
         """Download a model, and yield Ollama's own progress reports."""
@@ -95,7 +110,7 @@ class LocalAI:
             raise AIError(OFF) from None
         if reply.status_code not in (200, 404):
             raise AIError(self._explain(reply.content, reply.status_code))
-        self.contexts.pop(full_name(model), None)
+        self.known.pop(full_name(model), None)
 
     @staticmethod
     def _error(raw):
@@ -139,6 +154,8 @@ class LocalAI:
             }
             for m in found if not is_cloud(m)
         ]
+        for model in models:
+            model["vision"] = await self.sees(model["name"])
         return {"running": True, "models": models, "error": None}
 
     async def check(self, wanted):
@@ -158,8 +175,11 @@ class LocalAI:
                     + ("." if ON_PHONE else f", or run: ollama pull {model}")
                 )
 
-    async def chat(self, model, system, user, temperature):
+    async def chat(self, model, system, messages, temperature):
         """Yield (kind, value) pairs while the model works.
+
+        `messages` is the conversation, oldest first: {"role": "user" or "assistant",
+        "content": text, "images": [{"media", "data"}]}, where images are optional.
 
         kind is "thinking" (the model is reasoning privately), "text" (a piece of the
         answer) or "end" (the reason it stopped, normally "stop").
@@ -168,7 +188,9 @@ class LocalAI:
             "model": model,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": user},
+                *({"role": m["role"], "content": m["content"],
+                   **({"images": [i["data"] for i in m["images"]]} if m.get("images") else {})}
+                  for m in messages),
             ],
             "stream": True,
             "think": False,  # answers come sooner; models that must think use their least

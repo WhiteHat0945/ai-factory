@@ -15,6 +15,14 @@ from . import config
 from .errors import AIError, RateLimited
 
 
+def with_pictures(messages, words, picture):
+    """The conversation in a company's own form. `words` and `picture` make its two kinds of
+    pieces; a message without pictures stays plain text."""
+    return [{"role": m["role"], "content": m["content"] if not m.get("images") else [
+        *(picture(f"data:{i['media']};base64,{i['data']}", i) for i in m["images"]), words(m["content"]),
+    ]} for m in messages]
+
+
 class Company:
     id = name = url = keys_page = ""
     max_output = config.CLOUD_MAX_OUTPUT_TOKENS
@@ -27,8 +35,8 @@ class Company:
         """Return [{"id", "name"}] for the models that can write text."""
         raise NotImplementedError
 
-    def chat(self, key, model, system, user, temperature):
-        """Yield the same (kind, value) pairs as LocalAI.chat."""
+    def chat(self, key, model, system, messages, temperature):
+        """Yield the same (kind, value) pairs as LocalAI.chat, for the same kind of messages."""
         raise NotImplementedError
 
     # ---- Turning failures into plain words ----
@@ -158,12 +166,13 @@ class Groq(WebCompany):
             if m.get("active", True) and not self.other_kinds.search(m["id"])
         ]
 
-    async def chat(self, key, model, system, user, temperature):
+    async def chat(self, key, model, system, messages, temperature):
         body = {
             "model": model,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": user},
+                *with_pictures(messages, lambda text: {"type": "text", "text": text}, lambda url, _: {
+                    "type": "image_url", "image_url": {"url": url}}),
             ],
             "max_completion_tokens": self.max_output,
             "stream": True,
@@ -206,11 +215,12 @@ class OpenAI(WebCompany):
             if self.writes.search(m["id"]) and not self.other_kinds.search(m["id"])
         ]
 
-    async def chat(self, key, model, system, user, temperature):
+    async def chat(self, key, model, system, messages, temperature):
         body = {
             "model": model,
             "instructions": system,
-            "input": user,
+            "input": with_pictures(messages, lambda text: {"type": "input_text", "text": text}, lambda url, _: {
+                "type": "input_image", "image_url": url}),
             "max_output_tokens": self.max_output,
             "stream": True,
             "store": False,  # ask OpenAI not to keep this answer for later requests
@@ -270,10 +280,14 @@ class Gemini(WebCompany):
     def with_options(self, body, options):
         return {**body, "generationConfig": {**body["generationConfig"], **options}}
 
-    async def chat(self, key, model, system, user, temperature):
+    async def chat(self, key, model, system, messages, temperature):
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": user}]}],
+            "contents": [{
+                "role": "model" if m["role"] == "assistant" else "user",
+                "parts": [*({"inlineData": {"mimeType": i["media"], "data": i["data"]}}
+                            for i in m.get("images") or []), {"text": m["content"]}],
+            } for m in messages],
             "generationConfig": {"maxOutputTokens": self.max_output},
         }
         path = f"/models/{quote(model, safe='')}:streamGenerateContent?alt=sse"
@@ -343,14 +357,17 @@ class Claude(Company):
         except anthropic.APIError as problem:
             raise self.explain(problem, key) from None
 
-    async def chat(self, key, model, system, user, temperature):
+    async def chat(self, key, model, system, messages, temperature):
         # `temperature` isn't sent: Claude's API no longer accepts it.
         started, reason = False, None
         try:
             async with self.client(key, 600) as client:
                 async with client.messages.stream(
                     model=model, max_tokens=self.max_output, system=system,
-                    messages=[{"role": "user", "content": user}],
+                    messages=with_pictures(
+                        messages, lambda text: {"type": "text", "text": text}, lambda _, picture: {
+                            "type": "image", "source": {
+                                "type": "base64", "media_type": picture["media"], "data": picture["data"]}}),
                 ) as stream:
                     async for event in stream:
                         started = True

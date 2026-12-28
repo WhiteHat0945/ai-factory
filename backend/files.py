@@ -1,13 +1,18 @@
-"""Skills and chat attachments: small .txt and .md files that are only ever read as text.
+"""Skills, which are small .txt and .md files, and the files attached to chat messages.
 
 Nothing here is written to disk under a name that came from outside. The text goes into the
 same database as everything else, so a file name can't point anywhere.
 """
 
+import asyncio
+import base64
 import re
 import time
 import unicodedata
 from urllib.parse import quote
+
+from . import readers
+from .errors import FileError
 
 TYPES = {"txt": "text/plain", "md": "text/markdown"}
 
@@ -16,18 +21,9 @@ SKILL_LETTERS = 16_000
 MOST_SKILLS = 100
 SKILLS_PER_MESSAGE = 3
 
-ATTACHMENT_BYTES = 1_000_000
-FILES_PER_MESSAGE = 3
+FILES_PER_MESSAGE = 4
 MOST_UNSENT = 20  # attachments that were picked and never sent
 KEEP_UNSENT = 24 * 3600  # seconds
-
-
-class FileError(Exception):
-    """A file that can't be used, and why. `status` is the HTTP answer that fits."""
-
-    def __init__(self, message, status=422):
-        super().__init__(message)
-        self.status = status
 
 
 async def read_body(request, limit):
@@ -48,13 +44,16 @@ def size_words(size):
     return f"{size // 1_000_000} MB" if size >= 1_000_000 else f"{size // 1000} KB"
 
 
-def split_name(filename):
-    """"C:\\notes\\My tone.MD" -> ("My tone", "md"). Refuses other kinds of files."""
+def split_name(filename, types=TYPES):
+    """"C:\\notes\\My tone.MD" -> ("My tone", "md"). Refuses other kinds of files.
+    With no `types`, any name will do."""
     name = re.split(r"[/\\]", unicodedata.normalize("NFC", filename))[-1]
     name = "".join(letter for letter in name if letter.isprintable()).strip()
     stem, dot, kind = name.rpartition(".")
     kind = kind.lower()
-    if not dot or kind not in TYPES:
+    if types is None:
+        stem, kind = (stem, kind) if dot and stem.strip() else (name or "File", "")
+    elif not dot or kind not in types:
         raise FileError("Only .txt and .md files can be used.", 415)
     stem = " ".join(re.sub(r'[<>:"|?*]', " ", stem).split()).strip(". ")
     if not stem:
@@ -139,31 +138,69 @@ class Skills:
         return {"name": name, "type": kind, "text": text, "letters": len(text), "updated": time.time()}
 
 
+async def read_attachment(filename, raw):
+    """What a file is and what's in it. The contents decide, and the name only says which kind
+    of text it is."""
+    if not raw.strip():
+        raise FileError("That file is empty.")
+    name, kind = split_name(filename, types=None)
+    found = readers.sniff(raw)
+    if found in readers.PICTURES:
+        about = readers.read_picture(raw, found)
+        return {"name": f"{name}.{kind or found}", "type": found, "kind": "picture", "text": "", **about,
+                "data": base64.b64encode(raw).decode()}
+    if found in ("pdf", "zip"):
+        if len(raw) > readers.DOCUMENT_BYTES:
+            raise FileError("That document is too big. The limit is 10 MB.", 413)
+        read = readers.read_pdf if found == "pdf" else readers.read_word
+        about = await asyncio.to_thread(read, raw)
+        ending = "pdf" if found == "pdf" else "docx"
+        return {"name": f"{name}.{ending}", "type": ending, "kind": "document", **about}
+    if kind not in readers.TEXT_TYPES:
+        raise FileError(f"That kind of file can't be used. {readers.ALLOWED}", 415)
+    if len(raw) > readers.TEXT_BYTES:
+        raise FileError("That text file is too big. The limit is 1 MB.", 413)
+    return {"name": f"{name}.{kind}", "type": kind, "kind": "text", "text": to_text(raw)}
+
+
 class Attachments:
-    """Files for a chat message. One that is never sent is thrown away again."""
+    """Files for a chat message. One that is never sent is thrown away again.
+
+    A picture's bytes are kept apart ("picture"), so that listing files stays quick.
+    """
+
+    SHOWN = ("id", "name", "type", "words", "kind", "pages", "part", "width", "height")
 
     def __init__(self, store):
         self.store = store
         self.tidy()
 
-    def add(self, name, kind, text):
+    def add(self, about):
         self.tidy()
-        return self.show(self.store.add("file", {
-            "name": f"{name}.{kind}", "type": kind, "text": text, "words": len(text.split()),
-            "added": time.time(), "sent": False,
-        }))
+        data = about.pop("data", None)
+        item = self.store.add("file", {
+            **about, "words": len(about["text"].split()), "added": time.time(), "sent": False,
+        })
+        if data:
+            self.store.put("picture", {"id": item["id"], "media": item["media"], "data": data})
+        return self.show(item)
 
-    @staticmethod
-    def show(item):
-        return {k: item[k] for k in ("id", "name", "type", "words")}
+    @classmethod
+    def show(cls, item):
+        return {k: item[k] for k in cls.SHOWN if k in item}
 
     def remove(self, item):
         """Take back a file that wasn't sent. One in a chat goes when the chat goes."""
         if not item["sent"]:
-            self.store.delete("file", item["id"])
+            delete_file(self.store, item["id"])
 
     def tidy(self):
         unsent = [f for f in self.store.all("file") if not f["sent"]]
         for index, item in enumerate(reversed(unsent)):
             if index >= MOST_UNSENT - 1 or time.time() - item["added"] > KEEP_UNSENT:
-                self.store.delete("file", item["id"])
+                delete_file(self.store, item["id"])
+
+
+def delete_file(store, file_id):
+    store.delete("file", file_id)
+    store.delete("picture", file_id)

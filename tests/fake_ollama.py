@@ -113,7 +113,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/api/show":
-            return self.send_json(200, {"model_info": {
+            return self.send_json(200, {"capabilities": ["completion"] + ["vision"] * body["model"].startswith("qwen"),
+                                        "model_info": {
                 "general.architecture": "fake", "fake.context_length": CONTEXTS.get(body["model"], 131072)}})
         if self.path == "/api/pull":
             return self.pull(body["model"])
@@ -133,6 +134,9 @@ class Handler(BaseHTTPRequestHandler):
 
         system = body["messages"][0]["content"].split("Your step:\n")[-1]
         text = next((r for key, r in REPLIES.items() if key in system), f"Result of: {system}")
+        if "You are a helpful" in system:  # the assistant, who gets the chat itself
+            asked = body["messages"][-1]["content"]
+            text = "A title from the model" if "Write a title" in asked else f"Answer to: {asked.split(chr(10) * 2)[-1]}"
         try:
             chunk(message={"role": "assistant", "content": "", "thinking": "hmm"})
             time.sleep(DELAY * 5)

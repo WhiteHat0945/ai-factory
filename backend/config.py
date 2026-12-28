@@ -38,6 +38,9 @@ MAX_OUTPUT_TOKENS = int(os.environ.get("FACTORY_MAX_OUTPUT", "3000"))
 # tokens on private reasoning first. You pay for tokens used, not for the limit.
 CLOUD_MAX_OUTPUT_TOKENS = int(os.environ.get("FACTORY_CLOUD_MAX_OUTPUT", "25000"))
 
+# How much of a chat's earlier messages goes along with a new one, in tokens.
+HISTORY_TOKENS = int(os.environ.get("FACTORY_HISTORY", "3000"))
+
 # How many letters of a linked page every worker gets. A local model has to fit the page,
 # the chat and its own answer in FACTORY_CONTEXT, so its share is worked out from that.
 PAGE_LETTERS_LOCAL = int(os.environ.get(
