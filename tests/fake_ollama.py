@@ -43,7 +43,7 @@ REPLIES = {
 
 # What the stand-in says as the assistant when a message has these words in it.
 ANSWERS = {
-    "Write a title": "Weekend bread class",
+    "name this conversation": "Weekend bread class",
     "sourdough": """Sourdough rises without yeast from a packet. **Wild yeast** in the starter does the work.
 
 ## What you need

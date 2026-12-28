@@ -37,21 +37,49 @@ jobs:
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
           path: apk
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: source
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      # The build has a key of its own that changes every time. This is the lasting one, so that
+      # a new version installs over the old one. The key is made here and thrown away after use.
+      - name: Sign it with the lasting key
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          python -m pip install --quiet cryptography==51.0.1
+          trap 'rm -f "$RUNNER_TEMP/release.pk8"' EXIT
+          python source/android/signing_key.py "$RUNNER_TEMP/release.pk8" certificate.pem
+          unset SIGNING_PASSWORD
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" sign --key "$RUNNER_TEMP/release.pk8" --cert certificate.pem --out ai-factory.apk apk/ai-factory-debug.apk
+          "$tools/apksigner" verify --verbose --print-certs ai-factory.apk | grep -E 'v2 scheme|certificate SHA-256'
+          mark=$("$tools/apksigner" verify --print-certs ai-factory.apk | sed -n 's/.*certificate SHA-256 digest: //p')
+          kept=source/android/signed-by.txt
+          if [ -f "$kept" ] && [ "$(cat "$kept")" != "$mark" ]; then
+            echo "This isn't the key of the earlier releases, so phones would refuse the update. Was SIGNING_PASSWORD changed?"; exit 1
+          fi
+          python3 source/android/check_apk.py ai-factory.apk arm64-v8a
       - name: Make the release
         run: |
-          sum=$(sha256sum apk/ai-factory-debug.apk | cut -d' ' -f1)
+          sum=$(sha256sum ai-factory.apk | cut -d' ' -f1)
           cat > notes.md <<END
-          AI Factory for Android 8.0 and newer, on phones with a 64-bit processor. The whole factory and
-          its AI run on the phone. No computer is needed.
+          AI Factory for Android 8.0 and newer, on phones with a 64-bit processor. One AI chat for anything,
+          and the AI runs on the phone itself. No computer is needed.
 
-          1. Remove an older test build first. That also deletes its chats and models from the phone.
-          2. Download **ai-factory-debug.apk** below, open it and allow the install.
-          3. In the app, open the menu, **Settings**, then **AI models**, and download a model over Wi-Fi.
-          4. Go back to the chat and write.
+          1. Download **ai-factory.apk** below, open it and allow the install.
+          2. Open the app and press **Download it** to get the AI model, over Wi-Fi.
+          3. Ask anything. You can also add photos, PDFs, Word and text files.
 
-          This is a test build. It was tried on an emulator with Android 15 and a real model, not yet on a
-          real phone. It includes Ollama and llama.cpp, whose licences are inside the APK.
+          Versions 1 and 2 stay on the phone beside this one, with their chats. Later versions install over
+          this one and keep its chats, models and settings.
+
+          This is a test version. It was tried on an emulator with Android 15 and a real model.
+          It includes Ollama and llama.cpp, whose licences are inside the APK.
 
           SHA-256: \`$sum\`
           END
-          gh release create "$VERSION" apk/ai-factory-debug.apk --prerelease --title "AI Factory for Android, $VERSION" --notes-file notes.md
+          gh release create "$VERSION" ai-factory.apk --prerelease --title "AI Factory for Android, $VERSION" --notes-file notes.md

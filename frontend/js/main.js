@@ -60,6 +60,19 @@ const closeSide = () => { if ($("side").matches(":popover-open")) $("side").hide
 $("side").addEventListener("click", (event) => { if (event.target.closest("a")) closeSide(); });
 matchMedia("(width >= 64rem)").addEventListener("change", closeSide);
 
+// For Back in the Android app: close what lies over the page, and say whether there was anything.
+window.factoryBack = () => {
+  const dialog = document.querySelector("dialog[open]");
+  const menu = document.querySelector("#chat-menu:popover-open");
+  if (dialog) dialog.querySelector("[data-cancel], #rename-cancel, #confirm-no").click();
+  else if (menu) menu.hidePopover();
+  else if ($("side").matches(":popover-open")) closeSide();
+  else if (!$("attach-menu").hidden) document.body.click();
+  else if (!$("settings-nav").hidden) location.hash = $("chat-link").hash;
+  else return false;
+  return true;
+};
+
 try {
   await Promise.all([checkPhone(), loadFactory()]);
   drawEverything();

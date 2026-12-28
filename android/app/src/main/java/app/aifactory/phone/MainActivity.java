@@ -2,11 +2,15 @@ package app.aifactory.phone;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.UiModeManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
+import android.graphics.drawable.AnimatedVectorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
@@ -17,8 +21,10 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
@@ -31,6 +37,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
@@ -56,6 +63,7 @@ public final class MainActivity extends Activity {
     private Keep keep;
     private WebView web;
     private FrameLayout webBox;
+    private View splash;
     private View startingView;
     private View pairView;
     private View offlineView;
@@ -75,6 +83,9 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
         keep = new Keep(this);
+        dress(keep.look().isEmpty() ? (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES : keep.look().equals("dark"));
+        showSplash();
         webBox = findViewById(R.id.web_box);
         startingView = findViewById(R.id.starting);
         pairView = findViewById(R.id.pair);
@@ -112,6 +123,99 @@ public final class MainActivity extends Activity {
             view.setPadding(space.left, space.top, space.right, space.bottom);
             return WindowInsets.CONSUMED;
         });
+    }
+
+    // ---- The splash screen, and light or dark ----
+
+    private void showSplash() {
+        splash = findViewById(R.id.splash);
+        ImageView picture = findViewById(R.id.splash_picture);
+        View name = findViewById(R.id.splash_name);
+        float place = name.getTranslationY(), dp = getResources().getDisplayMetrics().density;
+        name.setAlpha(0);
+        name.setTranslationY(place + 10 * dp);
+        Runnable nameComes = () -> name.animate().alpha(1).translationY(place).setDuration(280).start();
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Android shows the moving picture first. This one stands still, right behind it.
+            picture.setImageResource(R.drawable.splash_art);
+            splash.postDelayed(nameComes, 500); // also when Android left its own splash screen out
+            getSplashScreen().setOnExitAnimationListener(view -> {
+                long moving = 0;
+                if (view.getIconAnimationStart() != null && view.getIconAnimationDuration() != null) {
+                    moving = view.getIconAnimationDuration().toMillis() + view.getIconAnimationStart().toEpochMilli()
+                            - System.currentTimeMillis();
+                }
+                view.postDelayed(view::remove, Math.max(0, Math.min(moving, 700)));
+            });
+        } else {
+            AnimatedVectorDrawable moving = (AnimatedVectorDrawable) getDrawable(R.drawable.splash_icon);
+            picture.setImageDrawable(moving);
+            moving.start();
+            splash.postDelayed(nameComes, 400);
+        }
+        // Only said when it takes long, as on the first start.
+        splash.postDelayed(() -> findViewById(R.id.splash_wait).setVisibility(View.VISIBLE), 2500);
+    }
+
+    /** Let the page show. It never waits for the splash screen, only the other way round. */
+    private void endSplash() {
+        if (splash == null) return;
+        View going = splash;
+        splash = null;
+        going.setClickable(false);
+        going.animate().alpha(0).setDuration(240).withEndAction(() -> going.setVisibility(View.GONE)).start();
+    }
+
+    /** The colors around the page: Android's bars, and what shows while a page loads. */
+    private void dress(boolean dark) {
+        Configuration look = new Configuration(getResources().getConfiguration());
+        look.uiMode = (look.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+        var colors = createConfigurationContext(look);
+        int sky = colors.getColor(R.color.sky), page = colors.getColor(R.color.page);
+        findViewById(R.id.window).setBackground(
+                new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {sky, page, page}));
+        if (web != null) web.setBackgroundColor(sky);
+        if (Build.VERSION.SDK_INT >= 30) {
+            int bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            getWindow().getDecorView().post(() -> {
+                WindowInsetsController control = getWindow().getInsetsController();
+                if (control != null) control.setSystemBarsAppearance(dark ? 0 : bars, bars);
+            });
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+        getWindow().setStatusBarColor(sky);
+        getWindow().setNavigationBarColor(Build.VERSION.SDK_INT >= 30 ? page : 0xFF000000);
+    }
+
+    /** The little that the page may ask of the app. Only the factory's own page is ever shown here. */
+    private final class Bridge {
+        /** The page is drawn, so the splash screen can go. */
+        @JavascriptInterface
+        public void ready() { runOnUiThread(MainActivity.this::endSplash); }
+
+        /** "light", "dark" or "". The page can't remember this itself, because its address changes. */
+        @JavascriptInterface
+        public String chosen() { return keep.look(); }
+
+        @JavascriptInterface
+        public void look(String theme, boolean chosen) {
+            boolean dark = "dark".equals(theme);
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                dress(dark);
+                String wanted = !chosen ? "" : dark ? "dark" : "light";
+                if (wanted.equals(keep.look())) return;
+                keep.look(wanted);
+                // So that Android's splash screen is light or dark the next time too.
+                if (Build.VERSION.SDK_INT >= 31) {
+                    getSystemService(UiModeManager.class).setApplicationNightMode(!chosen ? UiModeManager.MODE_NIGHT_AUTO
+                            : dark ? UiModeManager.MODE_NIGHT_YES : UiModeManager.MODE_NIGHT_NO);
+                }
+            });
+        }
     }
 
     // ---- Connecting to a computer, or not ----
@@ -198,7 +302,7 @@ public final class MainActivity extends Activity {
     private void openLocal(String place) {
         findViewById(R.id.starting_wheel).setVisibility(View.VISIBLE);
         ((TextView) findViewById(R.id.starting_text)).setText(R.string.starting);
-        if (Engine.door() == null) show(startingView);
+        if (Engine.door() == null && splash == null) show(startingView);
         Engine.start(this, door -> {
             if (isDestroyed() || onComputer) return;
             if (door == null) {
@@ -224,7 +328,7 @@ public final class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled") // the page is the factory's own, from the paired computer only
     private void makeWeb() {
         web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.page));
+        web.setBackgroundColor(getColor(R.color.sky));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true); // remembers light or dark
@@ -232,6 +336,7 @@ public final class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setGeolocationEnabled(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+        web.addJavascriptInterface(new Bridge(), "FactoryApp");
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Files());
         web.setDownloadListener((url, agent, disposition, type, length) -> saveFile(url, disposition));
@@ -250,6 +355,7 @@ public final class MainActivity extends Activity {
         for (View view : new View[] {webBox, startingView, pairView, offlineView}) {
             view.setVisibility(view == wanted ? View.VISIBLE : View.GONE);
         }
+        if (wanted != webBox) endSplash(); // the page itself says when it is ready
     }
 
     private void showOffline(int words) {
@@ -329,7 +435,11 @@ public final class MainActivity extends Activity {
         public void onPageStarted(WebView view, String url, Bitmap icon) { failed = false; }
 
         @Override
-        public void onPageFinished(WebView view, String url) { if (!failed) show(webBox); }
+        public void onPageFinished(WebView view, String url) {
+            if (failed) return;
+            show(webBox);
+            view.postDelayed(MainActivity.this::endSplash, 1500); // for a computer with an older version
+        }
 
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
@@ -350,7 +460,7 @@ public final class MainActivity extends Activity {
             // computer check the name and the contents.
             Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("*/*")
-                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"text/*", "application/octet-stream"})
+                    .putExtra(Intent.EXTRA_MIME_TYPES, kinds(params))
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
             try {
                 startActivityForResult(pick, PICK_FILES);
@@ -361,6 +471,18 @@ public final class MainActivity extends Activity {
             }
             return true;
         }
+    }
+
+    /** Pictures and documents for a chat, and only text for a skill. */
+    private static String[] kinds(WebChromeClient.FileChooserParams params) {
+        for (String type : params.getAcceptTypes()) {
+            if (type.startsWith("image/")) {
+                return new String[] {"image/*", "application/pdf", "text/*", "application/json",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/octet-stream"};
+            }
+        }
+        return new String[] {"text/*", "application/octet-stream"};
     }
 
     private void saveFile(String url, String disposition) {
@@ -462,8 +584,13 @@ public final class MainActivity extends Activity {
     }
 
     private void goBack() {
-        if (web != null && webBox.getVisibility() == View.VISIBLE && web.canGoBack()) web.goBack();
-        else finish();
+        if (web == null || webBox.getVisibility() != View.VISIBLE) { moveTaskToBack(true); return; }
+        // First close what is open on the page: a list, a menu or the settings.
+        web.evaluateJavascript("Boolean(window.factoryBack && factoryBack())", closed -> {
+            if (web == null || "true".equals(closed)) return;
+            if (web.canGoBack()) web.goBack();
+            else moveTaskToBack(true);
+        });
     }
 
     @Override

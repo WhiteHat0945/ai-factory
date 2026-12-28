@@ -95,10 +95,12 @@ def instructions(kind, skills=(), unopened=(), asked="", now=None):
 
 TITLE_LETTERS = 60
 ASK_FOR_TITLE = (
-    "Write a title for this conversation: two to five words that say what it is about, in the "
+    "Now name this conversation, like a chapter in a book: a very short title about its subject, in the "
     "language of the conversation. Reply with the title only."
 )
-EMPTY_TITLES = {"conversation", "chat", "title", "new chat", "greeting", "greetings", "hello", "untitled"}
+EMPTY_TITLE = re.compile(
+    r"^(the |a )?(conversation|chat|title|new chat|greetings?|hello|hi|untitled|chapter( \w+)?)$|very short title",
+    re.IGNORECASE)
 OPENING = re.compile(
     r"^(?:(?:hi|hello|hey|hoy|ok(?:ay)?|so|please|pls|kindly|paki)\b[\s,!.]*|"
     r"(?:can|could|would|will) you\b\s*|i (?:want|need|would like)(?: you)? to\s+|help me(?: to)?\s+|tell me\s+)+",
@@ -127,6 +129,6 @@ def tidy_title(said):
         return None
     title = re.sub(r"^(?:title|pamagat)\s*:\s*", "", lines[0].strip("#*_\"'“”‘’` "), flags=re.IGNORECASE)
     title = " ".join(title.strip("*_\"'“”‘’` ").rstrip(".:;,").split())
-    if not title or len(title) > TITLE_LETTERS or len(title.split()) > 9 or title.casefold() in EMPTY_TITLES:
+    if not title or len(title) > TITLE_LETTERS or len(title.split()) > 9 or EMPTY_TITLE.search(title):
         return None
     return title[0].upper() + title[1:]

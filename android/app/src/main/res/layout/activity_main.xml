@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/window"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<FrameLayout
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/page">
+    >
 
     <FrameLayout
         android:id="@+id/web_box"
@@ -96,4 +101,43 @@
         <Button android:id="@+id/retry" style="@style/Main" android:text="@string/retry" />
         <Button android:id="@+id/other" style="@style/Quiet" android:text="@string/other_computer" />
     </LinearLayout>
+</FrameLayout>
+
+    <!-- Takes over from Android's own splash screen without a jump: the same picture, in the same
+         place, and then the name. It fades once the page behind it is ready. -->
+    <FrameLayout
+        android:id="@+id/splash"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/sky"
+        android:clickable="true"
+        android:focusable="false">
+
+        <ImageView
+            android:id="@+id/splash_picture"
+            android:layout_width="288dp"
+            android:layout_height="288dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/splash_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/app_name"
+            android:textColor="@color/ink"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:translationY="136dp" />
+        <TextView
+            android:id="@+id/splash_wait"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/starting"
+            android:textColor="@color/soft"
+            android:textSize="16sp"
+            android:translationY="172dp"
+            android:visibility="invisible" />
+    </FrameLayout>
 </FrameLayout>

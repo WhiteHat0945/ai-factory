@@ -27,6 +27,10 @@ final class Keep {
     boolean usesComputer() { return saved.getBoolean("computer", saved.contains("token")); }
     void useComputer(boolean yes) { saved.edit().putBoolean("computer", yes).apply(); }
 
+    /** "light" or "dark" when the person chose one, or "" to go by the phone's own setting. */
+    String look() { return saved.getString("look", ""); }
+    void look(String chosen) { saved.edit().putString("look", chosen).apply(); }
+
     String origin() { return saved.getString("origin", null); }
     String fingerprint() { return saved.getString("fingerprint", null); }
 

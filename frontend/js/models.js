@@ -16,7 +16,7 @@ const suggestions = [
 
 // For the app on a phone, where memory is short and every word takes longer.
 const phoneSuggestions = [
-  { name: "qwen3:0.6b", size: "523 MB", about: "Smallest and quickest, but it makes more mistakes" },
+  { name: "qwen3:0.6b", size: "523 MB", about: "Only for phones with little memory. It often gets facts wrong" },
   { name: "gemma3:1b", size: "806 MB", about: "Small, for phones with 6 GB of memory" },
   { name: "qwen3.5:2b-q4_K_M", size: "1.9 GB", about: "Better answers, and it can look at pictures. For phones with 8 GB of memory or more" },
   { name: "llama3.2:3b", size: "2.0 GB", about: "Better answers, for phones with 8 GB of memory or more" },

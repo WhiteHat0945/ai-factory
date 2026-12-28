@@ -7,7 +7,10 @@
   const root = document.documentElement;
   let chosen = null;
   const load = () => {
-    try { chosen = localStorage.getItem("factory-theme"); } catch { /* storage is blocked */ }
+    try {
+      // The Android app remembers it itself, because the page's address there changes.
+      chosen = window.FactoryApp?.chosen() || localStorage.getItem("factory-theme");
+    } catch { /* storage is blocked */ }
   };
   const save = () => {
     try {
