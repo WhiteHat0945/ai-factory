@@ -420,7 +420,7 @@ class Trial:
         assert f"ANR in {APP}" not in adb("logcat", "-d").decode(errors="replace"), "It stopped answering"
 
     # The quick ones first, and the ones that need the model at the end.
-    CHECKS = [installs, opens_with_no_computer, can_use_a_computer_instead, pairs, switches_back_and_forth,
+    CHECKS = [installs, opens_with_no_computer, can_use_a_computer_instead, refuses_another_computer, pairs, switches_back_and_forth,
     ]
 
     def picture(self, name):
