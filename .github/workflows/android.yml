@@ -68,6 +68,12 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           sh gradlew --no-daemon --continue testDebugUnitTest lintDebug
+      - name: Show what the unit tests and lint found
+        if: ${{ !cancelled() }}
+        working-directory: android/app/build
+        run: |
+          grep -h '<testsuite ' test-results/testDebugUnitTest/*.xml | cut -c1-160
+          grep -A3 -E '^ +(id|severity|message)=|^ +file=' reports/lint-results-debug.xml || echo 'Lint found nothing.'
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -106,6 +112,10 @@ jobs:
       - name: Get the emulator from Google
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
+          # Both tools have to look for the pretend phone in the same folder.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
           # With no input, a licence that isn't accepted yet stops this step instead of being accepted.
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator "$IMAGE" < /dev/null > /dev/null
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name phone --package "$IMAGE" --device pixel_6

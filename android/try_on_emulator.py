@@ -247,7 +247,7 @@ def start_emulator(out):
     while shell("getprop", "sys.boot_completed", check=False).strip() != "1":
         if process.poll() is not None or time.monotonic() > until:
             process.kill()
-            raise SystemExit("The emulator didn't start. See emulator.txt.")
+            raise SystemExit("The emulator didn't start.\n" + (out / "emulator.txt").read_text(errors="replace")[-3000:])
         time.sleep(2)
     # Nothing moving, and no keyboard over the buttons.
     for name in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
@@ -272,7 +272,7 @@ def main(apk, folder):
         if emulator:
             adb("emu", "kill", check=False)
     text = "### On the emulator, Android 15\n\n| Check | Result |\n|---|---|\n" + "".join(
-        f"| {name} | {' '.join(result.split())[:600].replace('|', '/')} |\n" for name, result in rows)
+        f"| {name} | {' '.join(result.split())[:2000].replace('|', '/')} |\n" for name, result in rows)
     text += f"\n{webview.group() if webview else 'WebView version not found'}\n"
     (out / "results.md").write_text(text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
