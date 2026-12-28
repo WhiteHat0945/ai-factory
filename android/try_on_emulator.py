@@ -253,7 +253,8 @@ class Trial:
 
     def goes_on_in_the_background(self):
         press("=New chat")
-        write(MESSAGE, "Swimming lessons start on Monday")
+        # Long enough that it can't be finished before the app is in the background.
+        write(MESSAGE, "Write a long story about a bread class")
         press("=Send")
         wait_for("=Stop", seconds=20)
         shell("input", "keyevent", "KEYCODE_HOME")
@@ -261,7 +262,8 @@ class Trial:
         assert "WorkService" in shell("dumpsys", "activity", "services", APP), "Nothing keeps it going"
         time.sleep(20)
         open_app()
-        self.answer()
+        shown = self.answer()
+        assert len(shown) > 600, "The story is too short to have gone on in the background"
 
     def pick(self, name):
         """Choose a file in Android's own screen."""
