@@ -1,0 +1,57 @@
+# Puts the APK of a finished, fully passed "Android app" run on the Releases page. Started by hand.
+name: Release the APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of the "Android app" run, from its address
+        required: true
+      version:
+        description: Name of the release, like v1.0-test1
+        required: true
+
+permissions:
+  actions: read
+  contents: write # to make the release
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the run and get its APK
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ && "$VERSION" =~ ^v[0-9][0-9A-Za-z.-]*$ ]] || { echo "Check the run number and the version."; exit 1; }
+          about=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '[.path, .conclusion, .head_branch, .event] | join(" ")')
+          echo "$about"
+          [[ "$about" =~ ^\.github/workflows/android\.yml\ success\ main\ (push|workflow_dispatch)$ ]] || { echo "That run didn't pass, or isn't a build of main."; exit 1; }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ai-factory-debug.apk
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Make the release
+        run: |
+          sum=$(sha256sum apk/ai-factory-debug.apk | cut -d' ' -f1)
+          cat > notes.md <<END
+          The AI Factory app for Android 8.0 and newer. It is a test build that connects to AI Factory
+          running on your own computer, on the same Wi-Fi.
+
+          1. Download **ai-factory-debug.apk** below, open it and allow the install.
+          2. On the computer, open Settings, then Phone, turn on phone access and press **Show a code**.
+          3. Type the address and the code in the app.
+
+          If an older test build is installed, remove it first.
+
+          Tested on an emulator with Android 15 and a stand-in for the AI, not yet on a real phone.
+
+          SHA-256: \`$sum\`
+          END
+          gh release create "$VERSION" apk/ai-factory-debug.apk --prerelease --title "AI Factory for Android, $VERSION" --notes-file notes.md

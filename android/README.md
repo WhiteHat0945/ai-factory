@@ -34,6 +34,10 @@ It has three parts. If one fails, the run is marked as failed.
 To get the APK, open the finished run and download **ai-factory-debug.apk** under **Artifacts**.
 It stays there for 30 days.
 
+To put that APK on the repository's **Releases** page, open **Actions**, **Release the APK**, press **Run
+workflow**, and give the number at the end of the finished run's address and a version, like
+`v1.0-test2`. It takes only a run where everything passed.
+
 Each build on GitHub signs the app with a new debug key. Android won't install one over
 another, so remove the old app first and connect again. Nothing is lost, because your chats are on the computer.
 
