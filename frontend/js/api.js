@@ -9,7 +9,7 @@ async function call(method, path, body) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error(document.documentElement.dataset.device === "phone"
+    throw new Error(document.documentElement.dataset.runsOn === "phone"
       ? "The app isn't answering. Close it and open it again."
       : "AI Factory isn't answering. Start it again on the computer with: python start.py");
   }

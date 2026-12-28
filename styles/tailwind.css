@@ -72,6 +72,7 @@
   .btn-quiet { @apply inline-flex items-center gap-1.5 rounded-field px-2.5 py-1.5 text-sm font-semibold text-soft select-none hover:bg-mist hover:text-ink disabled:opacity-40; }
   .btn-icon { @apply grid size-9 shrink-0 place-items-center rounded-field text-soft hover:bg-mist hover:text-ink disabled:opacity-40; }
   .btn-icon svg { @apply size-5 fill-none stroke-current; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-icon .thick { stroke-width: 2.6; }
   .row { @apply block w-full rounded-field px-3 py-3 text-left hover:bg-mist; }
   .field { @apply block w-full rounded-field border border-edge bg-card px-3 py-2 text-ink placeholder:text-soft; }
   .field-label { @apply mb-1 block font-semibold; }
