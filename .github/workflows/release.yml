@@ -1,5 +1,5 @@
 # Run this once by hand to put the six APKs on the Releases page. It can be deleted afterwards.
-name: Release V6 to V11
+name: Upload V6 to V11
 
 on: workflow_dispatch
 
@@ -27,7 +27,12 @@ jobs:
           END
       - name: Make the releases
         run: |
-          for n in 6 7 8 9 10 11; do
+          for v in 6:b43bef55 7:9a243e64 8:f5327073 9:b8d253cd 10:1fd1915e 11:cc1ddf61; do
+            n=${v%:*}; commit=$(gh api "repos/$GH_REPO/commits/${v#*:}" --jq .sha)
             if gh release view "v$n" > /dev/null 2>&1; then echo "V$n is already there"; continue; fi
-            gh release create "v$n" "app-v$n.apk" --verify-tag --title "Hello World V$n" --notes "Lines of \"Hello World :)\" on the screen: $((n - 5)). For Android 8.0 and newer."
+            notes="Lines of \"Hello World :)\" on the screen: $((n - 5)). For Android 8.0 and newer. Built from $commit."
+            # GitHub can refuse a label on an older commit. Then the label goes on the newest one.
+            gh release create "v$n" "app-v$n.apk" --target "$commit" --title "Hello World V$n" --notes "$notes" ||
+              gh release create "v$n" "app-v$n.apk" --title "Hello World V$n" --notes "$notes"
           done
+          gh release list
