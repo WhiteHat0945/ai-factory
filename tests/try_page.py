@@ -37,7 +37,10 @@ class Trial:
         page.on("console", lambda said: said.type == "error" and self.troubles.append(said.text))
         page.on("pageerror", lambda problem: self.troubles.append(str(problem)))
         page.goto(self.address)
-        expect(page.locator("html[data-ready]")).to_be_attached()
+        try:
+            expect(page.locator("html[data-ready]")).to_be_attached()
+        except AssertionError:
+            raise AssertionError(f"The page never got ready: {self.troubles}") from None
         return page
 
     def picture(self, name, page=None):
