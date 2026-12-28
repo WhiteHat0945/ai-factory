@@ -15,19 +15,19 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"; tools="$ANDROID_HOME/build-tools/36.0.0"; out="$RUNNER_TEMP/apks"; mkdir "$out"
           key="$RUNNER_TEMP/key.jks"; KEYPASS=$(openssl rand -hex 24); export KEYPASS
           "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$key" -alias app -keyalg RSA -keysize 3072 -validity 10950 -dname "CN=Hello World" -storepass:env KEYPASS
-          for c in d4c9ef2c:6 bc41d724:7 2003422e:8 018923fc:9 7f8d4f96:10 8f0d1500:11; do
+          for c in b43bef55:6 9a243e64:7 f5327073:8 b8d253cd:9 1fd1915e:10 cc1ddf61:11; do
             n=${c#*:}; git checkout -q "${c%:*}"
             ./gradlew -q clean assembleRelease
             apk="$out/app-v$n.apk"
             "$tools/apksigner" sign --ks "$key" --ks-pass env:KEYPASS --out "$apk" app/build/outputs/apk/release/app-release-unsigned.apk
             rm -f "$apk.idsig"
             "$tools/zipalign" -c 4 "$apk"
-            echo "RESULT V$n built from $(git rev-parse --short HEAD): $("$tools/aapt2" dump badging "$apk" | grep -oE "versionCode='[0-9]+' versionName='[0-9.]+'"), $("$tools/aapt2" dump xmltree "$apk" --file res/layout/activity_main.xml | grep -c 'E: TextView') lines, $(stat -c %s "$apk") bytes"
+            echo "RESULT V$n built from $(git rev-parse --short HEAD): $("$tools/aapt2" dump badging "$apk" | grep -oE "versionCode='[0-9]+' versionName='[0-9.]+'"), $(stat -c %s "$apk") bytes"
             "$tools/apksigner" verify --verbose --print-certs "$apk" | grep -E 'Verified using v2|certificate SHA-256' | sed "s/^/RESULT V$n /"
           done
           rm "$key"
           cd "$out"; sha256sum ./*.apk | sed 's/^/RESULT /'
-          for f in *.apk; do echo "FILE $f $(base64 -w0 "$f")"; done
+          for f in *.apk; do sleep 1; echo; echo "FILE $f $(base64 -w0 "$f")"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: app-v6-to-v11, path: '${{ runner.temp }}/apks/*.apk', retention-days: 90}
   test:
