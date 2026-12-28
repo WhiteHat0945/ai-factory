@@ -31,8 +31,9 @@ The memory column is a careful guess. Any other small model from ollama.com can 
 1. On the phone, download **ai-factory.apk** from the repository's **Releases** page and open it.
 2. Android asks whether this source may install apps. Allow it, install, and turn it off again.
 
-**Updates:** from version 3 on, every release has the same signature. A newer one installs over the
-older one and keeps its chats, models, keys and settings.
+**Updates:** releases with the lasting signature install over each other and keep the chats, models, keys and
+settings. The release page says when a build has only a **throwaway signature**. Such a build is for trying
+things out: later versions can't replace it or take over its chats.
 
 **Versions 1 and 2** had another signature that is gone, so version 3 can't replace them or take over
 their chats. It installs beside them as an app of its own. Remove the old app yourself once you don't need
@@ -61,7 +62,7 @@ choose **Use this phone alone**.
 | `../backend/on_phone.py` | Runs the web server and Ollama on the phone, and lets only this app in |
 | `MainActivity.java` | Shows the splash screen and the page, picks and saves files, and switches to a computer and back |
 | `WorkService.java` | Keeps an answer or a download going while another app is open |
-| `Pairing.java`, `Pinned.java`, `Keep.java` | The encrypted connection to a computer |
+| `Pairing.java`, `Pinned.java`, `Tunnel.java`, `Keep.java` | The encrypted connection to a computer |
 | `signing_key.py` | Makes the lasting key for releases from the repository's secret |
 | `parts/build_ollama.sh` | Builds Ollama and its model runner for Android, from Ollama's own source |
 | `parts/build_wheels.sh` | Builds the two Python packages that have no Android version on PyPI |

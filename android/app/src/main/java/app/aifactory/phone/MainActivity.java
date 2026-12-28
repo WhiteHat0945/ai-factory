@@ -14,10 +14,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
-import android.net.http.SslCertificate;
-import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,7 +26,6 @@ import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
-import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -44,6 +42,7 @@ import android.widget.Toast;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -77,6 +76,7 @@ public final class MainActivity extends Activity {
     private boolean failed;
     private boolean onComputer;
     private String shownOrigin;
+    private Tunnel tunnel; // the way to a paired computer, while one is used
     private ConnectivityManager.NetworkCallback network;
 
     @Override
@@ -297,7 +297,36 @@ public final class MainActivity extends Activity {
         if (!onComputer) { openLocal(place); return; }
         String token = keep.token();
         if (token == null) { askToPair(null); return; }
-        load(keep.origin(), COOKIE + "=" + token + "; Path=/; Secure; HttpOnly; SameSite=Strict", place);
+        String origin = keep.origin(), mark = keep.fingerprint(), secret = LOCAL_COOKIE + "=" + newSecret();
+        background.execute(() -> {
+            Tunnel made = null;
+            try {
+                made = new Tunnel(origin, mark, secret, COOKIE + "=" + token, () -> runOnUiThread(() -> {
+                    if (!isDestroyed() && onComputer) showOffline(R.string.wrong_certificate);
+                }));
+            } catch (IOException e) {
+                // said below
+            }
+            Tunnel ready = made;
+            runOnUiThread(() -> {
+                if (isDestroyed() || !onComputer) { if (ready != null) ready.close(); return; }
+                if (ready == null) { showOffline(R.string.offline_text); return; }
+                closeTunnel();
+                tunnel = ready;
+                load(ready.origin, secret + "; Path=/; HttpOnly; SameSite=Strict", place);
+            });
+        });
+    }
+
+    private static String newSecret() {
+        byte[] raw = new byte[32];
+        new SecureRandom().nextBytes(raw);
+        return Base64.encodeToString(raw, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+    }
+
+    private void closeTunnel() {
+        if (tunnel != null) tunnel.close();
+        tunnel = null;
     }
 
     private void openLocal(String place) {
@@ -327,9 +356,8 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * Now and then the browser part gives up on one of the page's files while it connects to a
-     * computer, and the page then stays half empty. The page says itself when it has started, so
-     * load it again when it hasn't, up to twice.
+     * When one of the page's files got lost on the way, the page stays half empty. The page says
+     * itself when it has started, so load it again when it hasn't, up to twice.
      */
     private void makeSure(WebView view, int attempt) {
         view.postDelayed(() -> {
@@ -364,6 +392,7 @@ public final class MainActivity extends Activity {
     }
 
     private void closeWeb() {
+        closeTunnel();
         if (web == null) return;
         webBox.removeView(web);
         web.destroy();
@@ -397,25 +426,6 @@ public final class MainActivity extends Activity {
     }
 
     private final class Pages extends WebViewClient {
-        /** Certificates aren't signed by anyone known here, so this always asks. Only the paired one gets in. */
-        @SuppressLint("WebViewClientOnReceivedSslError")
-        @Override
-        public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-            byte[] certificate = raw(error.getCertificate());
-            if (certificate != null && onComputer && isFactory(Uri.parse(error.getUrl()))
-                    && Pairing.same(Pairing.fingerprint(certificate), keep.fingerprint())) {
-                handler.proceed();
-            } else {
-                handler.cancel();
-                showOffline(R.string.wrong_certificate);
-            }
-        }
-
-        private byte[] raw(SslCertificate certificate) {
-            Bundle bundle = SslCertificate.saveState(certificate);
-            return bundle == null ? null : bundle.getByteArray("x509-certificate");
-        }
-
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();

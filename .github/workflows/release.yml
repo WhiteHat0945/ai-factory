@@ -10,6 +10,11 @@ on:
       version:
         description: Name of the release, like v1.0-test1
         required: true
+      signature:
+        description: lasting (later versions can install over it), or throwaway (they can't)
+        type: choice
+        options: [lasting, throwaway]
+        default: lasting
 
 permissions:
   actions: read
@@ -24,6 +29,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUN: ${{ inputs.run }}
       VERSION: ${{ inputs.version }}
+      SIGNATURE: ${{ inputs.signature }}
     steps:
       - name: Check the run and get its APK
         run: |
@@ -46,7 +52,14 @@ jobs:
           python-version: '3.13'
       # The build has a key of its own that changes every time. This is the lasting one, so that
       # a new version installs over the old one. The key is made here and thrown away after use.
+      - name: Keep the build's own throwaway signature
+        if: inputs.signature == 'throwaway'
+        run: |
+          cp apk/ai-factory-debug.apk ai-factory.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose ai-factory.apk | grep 'v2 scheme'
+          python3 source/android/check_apk.py ai-factory.apk arm64-v8a
       - name: Sign it with the lasting key
+        if: inputs.signature == 'lasting'
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
@@ -66,6 +79,11 @@ jobs:
       - name: Make the release
         run: |
           sum=$(sha256sum ai-factory.apk | cut -d' ' -f1)
+          if [ "$SIGNATURE" = lasting ]; then
+            later="Later versions install over this one and keep its chats, models and settings."
+          else
+            later="This build is only for trying it out. Later versions can't install over it, and its chats can't move to them."
+          fi
           cat > notes.md <<END
           AI Factory for Android 8.0 and newer, on phones with a 64-bit processor. One AI chat for anything,
           and the AI runs on the phone itself. No computer is needed.
@@ -74,8 +92,7 @@ jobs:
           2. Open the app and press **Download it** to get the AI model, over Wi-Fi.
           3. Ask anything. You can also add photos, PDFs, Word and text files.
 
-          Versions 1 and 2 stay on the phone beside this one, with their chats. Later versions install over
-          this one and keep its chats, models and settings.
+          Versions 1 and 2 stay on the phone beside this one, with their chats. $later
 
           This is a test version. It was tried on an emulator with Android 15 and a real model.
           It includes Ollama and llama.cpp, whose licences are inside the APK.

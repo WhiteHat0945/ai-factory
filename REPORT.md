@@ -34,7 +34,9 @@ What ran with a real AI model is marked as such in part 4.
 **Android**
 - The model can be downloaded from the start page with one press, with its progress.
 - Back first closes what is open (list, menu, dialog, settings) before it leaves the app.
-- Releases now have a lasting signature, so later versions install over this one and keep everything.
+- Releases can have a lasting signature, so that later versions install over them and keep everything. That
+  needs the secret described in part 3. Until it is there, only test builds with a throwaway signature are possible,
+  and their chats can't move to a later version.
 
 ## 2. The three features
 
@@ -51,7 +53,8 @@ What ran with a real AI model is marked as such in part 4.
   and everything on the page need no new package.
 - **New app id** `app.aifactory.chat`. Versions 1 and 2 were signed with keys that are gone, so Android can't
   update them. Version 3 installs beside them, and nothing on the phone is deleted.
-- **New repository secret** `SIGNING_PASSWORD`, see `android/README.md`.
+- **New repository secret** `SIGNING_PASSWORD` for the lasting signature, see `android/README.md`. The signing step has
+  not run yet.
 - **New setting** `FACTORY_HISTORY`: how much of a chat goes along with a new message.
 - Saved data keeps its format. A computer that updates keeps its chats, skills, keys, lines and workers. Old
   replies by a line of workers still show every step and can still be corrected.
@@ -80,6 +83,9 @@ GitHub runs all of this after every change. The same checks have to pass on `mai
 - On the emulator: install, both splash screens, downloading the model, plain questions, a follow-up,
   answering with the internet off, going on in the background, a text file, a PDF, a picture, a web page,
   installing the same app again over itself with everything kept, and connecting to a computer.
+- One emulator run found the page half empty after a switch to a computer: the browser part had given up on one of
+  its files. It kept asking about the computer's own certificate and got stuck. The app now has a small encrypted tunnel
+  that checks the certificate itself (`Tunnel.java`), and it loads a page again that didn't start.
 - An outside company was only tested with a stand-in.
 
 ## 5. The APK

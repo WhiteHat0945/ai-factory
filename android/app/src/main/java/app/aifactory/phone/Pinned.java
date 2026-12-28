@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -14,6 +16,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
@@ -118,14 +122,19 @@ final class Pinned {
         try {
             call.connect();
         } catch (IOException problem) {
-            for (Throwable cause = problem; cause != null; cause = cause.getCause()) {
-                if (cause instanceof CertificateException) throw new WrongComputer();
-            }
-            throw problem;
+            throw wrongOr(problem);
         }
     }
 
-    private static HttpsURLConnection open(String address, Check check) throws IOException {
+    private static IOException wrongOr(IOException problem) {
+        for (Throwable cause = problem; cause != null; cause = cause.getCause()) {
+            if (cause instanceof CertificateException) return new WrongComputer();
+        }
+        return problem;
+    }
+
+    /** Knows no certificate but the one that `check` accepts. */
+    private static SSLSocketFactory only(Check check) throws GeneralSecurityException {
         X509TrustManager onlyThisOne = new X509TrustManager() {
             @Override public void checkServerTrusted(X509Certificate[] chain, String type) throws CertificateException {
                 if (chain == null || chain.length == 0 || !check.isRight(chain[0].getEncoded())) {
@@ -137,11 +146,38 @@ final class Pinned {
             }
             @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
         };
+        SSLContext context = SSLContext.getInstance("TLS");
+        context.init(null, new TrustManager[] {onlyThisOne}, null);
+        return context.getSocketFactory();
+    }
+
+    /** An encrypted connection to the paired computer, for Tunnel.java. */
+    static Socket connect(String host, int port, String fingerprint) throws IOException {
+        SSLSocket socket = null;
+        boolean ready = false;
         try {
-            SSLContext context = SSLContext.getInstance("TLS");
-            context.init(null, new TrustManager[] {onlyThisOne}, null);
+            socket = (SSLSocket) only(isPaired(fingerprint)).createSocket();
+            socket.setTcpNoDelay(true);
+            socket.setKeepAlive(true);
+            socket.connect(new InetSocketAddress(host, port), 10_000);
+            socket.setSoTimeout(10_000);
+            socket.startHandshake();
+            socket.setSoTimeout(0); // an answer may take its time
+            ready = true;
+            return socket;
+        } catch (GeneralSecurityException e) {
+            throw new IOException(e);
+        } catch (IOException problem) {
+            throw wrongOr(problem);
+        } finally {
+            if (!ready && socket != null) socket.close();
+        }
+    }
+
+    private static HttpsURLConnection open(String address, Check check) throws IOException {
+        try {
             HttpsURLConnection call = (HttpsURLConnection) new URL(address).openConnection();
-            call.setSSLSocketFactory(context.getSocketFactory());
+            call.setSSLSocketFactory(only(check));
             // The certificate itself was checked, which says more than a name would.
             call.setHostnameVerifier((host, session) -> true);
             call.setConnectTimeout(10_000);
