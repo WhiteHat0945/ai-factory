@@ -4,6 +4,7 @@ import { checkAI, setUpAI, showAI } from "./ai.js";
 import { drawChat, greet, openChat, setUpChat } from "./chat.js";
 import { $, hideNotice, showNotice } from "./dom.js";
 import { drawJobs, openJob, setUpJobs } from "./jobs.js";
+import { showManual } from "./manual.js";
 import { checkPhone, setUpPhone, showPhone } from "./phone.js";
 import { setUpSky } from "./sky.js";
 import { loadChats } from "./side.js";
@@ -11,7 +12,7 @@ import { drawSkills, setUpSkills } from "./skills.js";
 import { loadFactory, state } from "./state.js";
 import { drawProfile, setUpWelcome, welcome } from "./welcome.js";
 
-const views = ["chat", "general", "ai", "skills", "phone", "jobs", "job"];
+const views = ["chat", "general", "ai", "skills", "phone", "jobs", "job", "manual"];
 
 function drawEverything() {
   drawSkills();
@@ -22,27 +23,33 @@ function drawEverything() {
 async function show() {
   const [name, id, turn] = location.hash.slice(1).split("/");
   const view = views.includes(name) ? name : "chat";
-  const settings = view !== "chat";
+  const settings = !["chat", "manual"].includes(view);
+  const chat = view === "chat";
   for (const other of views) $(`view-${other}`).hidden = other !== view;
-  for (const part of ["settings-nav", "chat-link"]) $(part).hidden = !settings;
-  for (const part of ["side-open", "new-chat"]) $(part).hidden = settings;
+  $("settings-nav").hidden = !settings;
+  $("chat-link").hidden = chat;
+  for (const part of ["side-open", "new-chat"]) $(part).hidden = !chat;
   for (const link of document.querySelectorAll("#settings-nav a")) {
     if (link.hash === `#${view === "job" ? "jobs" : view}`) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  $("page-name").classList.toggle("sr-only", !settings);
-  if (settings) {
+  $("page-name").classList.toggle("sr-only", chat);
+  for (const [link, here] of [["settings-link", settings], ["manual-link", view === "manual"]]) {
+    if (here) $(link).setAttribute("aria-current", "page");
+    else $(link).removeAttribute("aria-current");
+  }
+  if (!chat) {
     $("page-title").hidden = true;
-    $("page-name").textContent = "Settings";
-    $("settings-link").setAttribute("aria-current", "page");
+    $("page-name").textContent = settings ? "Settings" : "Manual";
     scrollTo(0, 0);
-  } else $("settings-link").removeAttribute("aria-current");
+  }
   hideNotice();
   showAI(view === "ai");
   showPhone(view === "phone");
   try {
-    if (!settings) await openChat(id, turn);
-    else await drawJobs();
+    if (chat) await openChat(id, turn);
+    else if (settings) await drawJobs();
+    else await showManual();
     if (view === "job") await openJob(id);
   } catch (problem) {
     showNotice(problem);
@@ -72,7 +79,7 @@ window.factoryBack = () => {
   else if (menu) menu.hidePopover();
   else if ($("side").matches(":popover-open")) closeSide();
   else if (!$("attach-menu").hidden) document.body.click();
-  else if (!$("settings-nav").hidden) location.hash = $("chat-link").hash;
+  else if (!$("chat-link").hidden) location.hash = $("chat-link").hash;
   else return false;
   return true;
 };

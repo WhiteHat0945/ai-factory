@@ -42,7 +42,7 @@
       chosen = next === fromDevice() ? null : next;
       save();
       root.toggleAttribute("data-rise", false);
-      requestAnimationFrame(() => root.toggleAttribute("data-rise", true)); // the sun or the moon comes up
+      requestAnimationFrame(() => root.toggleAttribute("data-rise", true)); // the sign comes up
       draw();
     });
   });

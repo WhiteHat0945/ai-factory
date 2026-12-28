@@ -27,7 +27,7 @@ from tests.test_app import Factory  # noqa: E402
 
 SDK = Path(os.environ.get("ANDROID_HOME", ""))
 ADB = os.environ.get("ADB") or str(SDK / "platform-tools" / "adb")
-APP = "app.agenticai102"
+APP = "app.agenticai102.chat"
 PORT = 8443
 COMPUTER = f"10.0.2.2:{PORT}"  # what every emulator calls the computer it runs on
 ANSWER = "Answer to: "  # how the stand-in's text starts
@@ -200,6 +200,31 @@ class Trial:
         self.picture("00-splash-light-a")
         self.picture("00-splash-light-b")
         wait_for(START, seconds=60)
+
+    def shows_the_icon(self):
+        """Android's own list of apps, with the icon in the shape that this phone uses."""
+        shell("input", "keyevent", "KEYCODE_HOME")
+        time.sleep(1)
+        shell("input", "swipe", "540", "1900", "540", "500", "300")
+        self.picture("02-icon")
+        open_app()
+        wait_for(START)
+
+    def has_a_manual_without_internet(self):
+        try:
+            shell("svc", "wifi", "disable")
+            shell("svc", "data", "disable")
+            press("New here? Read the manual")
+            wait_for("is one chat for anything")
+            press("=Get started")
+            wait_for("depending on your phone")
+            self.picture("03-manual")
+            shell("input", "keyevent", "KEYCODE_BACK")
+            wait_for(START)
+        finally:
+            shell("svc", "wifi", "enable")
+            shell("svc", "data", "enable")
+            time.sleep(5)
 
     def downloads_a_real_model(self):
         press("=Download it")
@@ -463,7 +488,8 @@ class Trial:
 
     # The quick ones first, and the ones that need the model at the end.
     CHECKS = [
-        installs, opens_with_no_computer, shows_a_light_splash_too, keeps_a_skill, reaches_an_outside_company,
+        installs, opens_with_no_computer, shows_a_light_splash_too, shows_the_icon,
+        has_a_manual_without_internet, keeps_a_skill, reaches_an_outside_company,
         can_use_a_computer_instead, refuses_another_computer, pairs, switches_back_and_forth, chats, attaches_a_file,
         stays_paired_after_a_restart, notices_the_factory_is_off, comes_back_when_the_network_does,
         asks_again_when_removed, comes_back_to_the_phone,

@@ -35,11 +35,13 @@ The memory column is a careful guess. Any other small model from ollama.com can 
 settings. The release page says when a build has only a **throwaway signature**. Such a build is for trying
 things out: later versions can't replace it or take over its chats.
 
-**Earlier versions** were called AI Factory and had other signatures. This version can't replace them or take
-over their chats, so it installs beside them as an app of its own. Remove the old app yourself once you don't
-need its chats any more, because that also deletes its models and frees their space.
+**Earlier versions,** AI Factory and Agentic AI 102 up to 4.0, had other signatures. This version can't replace them
+or take over their chats, so it installs beside them as an app of its own. Remove the old app yourself once you
+don't need its chats any more, because that also deletes its models and frees their space.
 
 ## Start using it
+
+[The manual](../frontend/manual.md) explains everything, and is inside the app too, under **Manual**. In short:
 
 1. Open the app and say what it should call you, or skip that.
 2. Press **Download it** to get the AI model. Use Wi-Fi, since models are big.

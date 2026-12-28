@@ -4,7 +4,7 @@
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 200 800; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 200 800; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
 
-/* THE THEME: one quiet green under a morning sky with clouds by day, and under the moon and the
+/* THE THEME: one quiet green under a morning sky with clouds by day, and under the
    stars by night. Colors, corners and type all live here, so a new look means changing this
    block and little else. Each color is written once as light-dark(day, night).
    tests/test_theme.py checks that text is readable in both. */
@@ -199,7 +199,7 @@
   /* The first screen. */
   .welcome { inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; border: 0; padding: 0; overflow-y: auto; color: var(--color-ink); background: linear-gradient(var(--color-sky), var(--color-page) 72%); }
   .welcome[open] { display: grid; align-items: center; padding-block: 2rem; }
-  .moon-big { scale: 1.6; transform-origin: 0 100%; }
+  .sign-big { scale: 1.6; transform-origin: 0 100%; }
 
   .pill { @apply rounded-full border border-line bg-card px-3.5 py-1.5 text-sm font-semibold text-ink hover:bg-mist; }
   .pill[aria-pressed="true"], .pill:has(input:checked) { @apply border-brand bg-brand text-on-brand; }
@@ -213,6 +213,8 @@
   .side:popover-open { display: flex; }
   .side-group { @apply px-3 pt-4 pb-1 text-sm font-semibold text-soft; }
   .side-group:first-child { @apply pt-1; }
+  .side-link { @apply flex min-h-11 shrink-0 items-center gap-3 rounded-field px-3 font-semibold hover:bg-mist aria-[current=page]:bg-mist; }
+  .manual-part > summary { @apply flex min-h-12 cursor-pointer items-center gap-2 py-2; }
   .chat-row { @apply flex items-center rounded-field hover:bg-mist has-aria-[current=page]:bg-mist; }
   .chat-row mark, .chat-row mark span { background: var(--color-found); color: inherit; border-radius: 0.15rem; }
   .search { @apply block w-full rounded-full border border-line bg-card py-2 pr-3 pl-10 text-ink placeholder:text-soft; }
@@ -230,19 +232,8 @@
   #sky[data-behind] { opacity: 0.5; } /* quieter behind a conversation */
   [data-theme="light"] #sky[data-behind] { opacity: 0.75; }
 
-  /* The sun by day, and the moon by night. */
-  .moon {
-    display: block; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%;
-    background: radial-gradient(circle at 38% 34%, #fff3c9, #fbd98a 62%, #f4c566);
-    box-shadow: 0 0 2rem 0.35rem rgb(250 214 132 / 0.55);
-  }
-  [data-theme="dark"] .moon {
-    background:
-      radial-gradient(circle at 34% 38%, #d8ceaa 0 0.26rem, transparent 0.3rem),
-      radial-gradient(circle at 62% 62%, #dbd1ae 0 0.37rem, transparent 0.41rem),
-      #f0e8cb;
-    box-shadow: 0 0 1.9rem rgb(240 232 203 / 0.2);
-  }
+  /* The app's sign, on its own black disc so that it shows by day and by night. */
+  .sign { display: block; inline-size: 3.25rem; block-size: 3.25rem; border-radius: 50%; background: #000 url("../sign.svg") center / 100%; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); }
 
   /* ---- A line at work ---- */
 
@@ -303,7 +294,7 @@
       transform: translateX(-100%) scaleX(0.4); animation: scan 1.4s ease-in-out infinite;
     }
     .side:popover-open { animation: slide 0.2s ease-out; }
-    [data-rise] .moon { animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1); }
+    [data-rise] .sign { animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1); }
     #sky { transition: opacity 0.6s; }
     .toast { transition: opacity 0.18s, visibility 0.18s; }
     .menu:popover-open { animation: appear 0.12s ease-out; }
