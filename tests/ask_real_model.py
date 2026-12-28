@@ -138,8 +138,8 @@ def main(model="qwen3.5:2b-q4_K_M", ollama="http://127.0.0.1:11434"):
                 "Answer the person's message directly, in a few clear sentences. When they attached a file or "
                 "linked to a page, answer from what it says."}).json()  # TEMPORARY: version 2.0's way
             line = app.http.post("/api/lines", json={"name": "Old way", "worker_ids": [old["id"]]}).json()
-            for _ in range(5):
-                asker.ask("How many letter in the alphabet?", "26", line_id=line["id"])
+            for words, right in [QUESTIONS[i] for i in (0, 0, 0, 2, 0, 3, 0, 11, 0, 27, 0, 28, 0)]:
+                asker.ask(words, right, line_id=line["id"])
             asker.rows.clear()
             print("---- The new way ----")
             for item in QUESTIONS:

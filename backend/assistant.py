@@ -11,24 +11,28 @@ import time
 
 NAME = "Assistant"
 
-# Short on purpose. A small model gets confused by long instructions, and by any talk of steps,
-# jobs or roles that have nothing to do with the question.
+# Short on purpose, and tried out with tests/ask_real_model.py. A small model gets confused by long
+# instructions, repeats words from them in its answers, and mixes up any talk of steps, jobs or
+# roles with the question itself.
 BASE = (
-    "You are a helpful, knowledgeable assistant. Answer the person's newest message directly and "
-    "correctly. Reply in the language they write in. Give a simple question a short answer, in a "
-    "sentence or two, and a bigger task a complete one. Use what was said earlier when it "
-    "matters. If you aren't sure about something, say so, and never make up facts."
+    "You are a helpful assistant. Answer the person's newest message directly and correctly, in the "
+    "language they write in. Keep answers short and clear unless they ask for more. If you don't "
+    "know something, say so instead of making it up."
 )
+# Said only when it matters, because a small model likes to bring it up.
+DATED = re.compile(
+    r"\b(today|tonight|tomorrow|yesterday|date|(this|next|last) (week|month|year|weekend)|what (day|year|month)|"
+    r"how old|how (long|many (days|weeks|months|years)) (until|till|since|before|ago)|days? (left|until)|"
+    r"ngayon|bukas|kahapon|petsa|anong araw)\b", re.IGNORECASE)
 
 # kind: (how varied the answer may be, what is added to the instructions)
 KINDS = {
     "chat": (0.5, ""),
     "code": (0.2, "Put code in fenced code blocks with the language's name, and explain it briefly."),
-    "math": (0.2, "Work it out in short steps, check the result, and write formulas as plain text."),
+    "math": (0.2, "Work it out briefly, check the result, and use plain signs like × and ÷, never LaTeX."),
     "summary": (0.3, "Give the main points, and keep the names, dates and numbers that matter."),
     "translate": (0.2, "Give the translation itself first, and nothing else unless they ask."),
-    "write": (0.8, "Write the finished text, ready to use, and leave [a note in brackets] where a "
-                   "fact is missing."),
+    "write": (0.8, "Write the finished text in full, ready to use, and nothing around it."),
     "ideas": (0.9, "Offer several clearly different ideas in a short list."),
     "explain": (0.4, "Explain it clearly, with the most important point first."),
     "image": (0.3, "Say only what can really be seen in the picture."),
@@ -65,11 +69,12 @@ def kind_of(text, images=False, files=False):
     return "summary" if files and not words.strip() else "chat"
 
 
-def instructions(kind, skills=(), unopened=(), now=None):
+def instructions(kind, skills=(), unopened=(), asked="", now=None):
     """The system prompt. It stays the same from message to message as far as it can, because a
     local model then remembers the chat and only has to read what is new."""
-    today = time.strftime("%A, %d %B %Y", time.localtime(now))
-    parts = [f"{BASE} Today is {today}."]
+    parts = [BASE]
+    if DATED.search(asked):
+        parts.append(f"Today is {time.strftime('%A, %d %B %Y', time.localtime(now))}.")
     if skills:
         parts.append(
             "The person gave you these skills: how they want things done. Follow them where they "
@@ -93,6 +98,7 @@ ASK_FOR_TITLE = (
     "Write a title for this conversation: two to five words that say what it is about, in the "
     "language of the conversation. Reply with the title only."
 )
+EMPTY_TITLES = {"conversation", "chat", "title", "new chat", "greeting", "greetings", "hello", "untitled"}
 OPENING = re.compile(
     r"^(?:(?:hi|hello|hey|hoy|ok(?:ay)?|so|please|pls|kindly|paki)\b[\s,!.]*|"
     r"(?:can|could|would|will) you\b\s*|i (?:want|need|would like)(?: you)? to\s+|help me(?: to)?\s+|tell me\s+)+",
@@ -121,6 +127,6 @@ def tidy_title(said):
         return None
     title = re.sub(r"^(?:title|pamagat)\s*:\s*", "", lines[0].strip("#*_\"'“”‘’` "), flags=re.IGNORECASE)
     title = " ".join(title.strip("*_\"'“”‘’` ").rstrip(".:;,").split())
-    if not title or len(title) > TITLE_LETTERS or len(title.split()) > 9:
+    if not title or len(title) > TITLE_LETTERS or len(title.split()) > 9 or title.casefold() in EMPTY_TITLES:
         return None
     return title[0].upper() + title[1:]

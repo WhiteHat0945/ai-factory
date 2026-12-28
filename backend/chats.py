@@ -454,8 +454,8 @@ class Chats:
         except (AIError, TimeoutError):
             return  # the first title is good enough
         chat, title = self.get(chat_id), assistant.tidy_title(said)
-        if chat and not chat.get("named"):
-            self.store.put("chat", {**chat, "title": title or chat["title"], "named": "model"})
+        if title and chat and not chat.get("named"):  # without one, the next reply tries again
+            self.store.put("chat", {**chat, "title": title, "named": "model"})
 
     def _stop_naming(self, chat_id=None):
         """The person's next message always goes first."""

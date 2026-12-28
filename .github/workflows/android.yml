@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['qwen3.5:2b-q4_K_M'] # what phones with 8 GB or more start with
+        model: ['qwen3.5:2b-q4_K_M', 'qwen3:0.6b'] # what phones with 8 GB or more start with
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

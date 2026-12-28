@@ -13,7 +13,7 @@ from . import assistant, config
 from .links import find_links
 from .local_ai import answer_room
 
-MATERIAL_SHARE = 0.5  # of the room for reading: the most that files and pages take together
+MATERIAL_SHARE = 0.4  # of the room for reading: the most that files and pages take together
 ONE_ANSWER = 4000  # letters of one earlier message or answer
 PICTURE_TOKENS = 900  # about what one takes at the size the page sends
 CLOUD_ROOM = 20_000  # tokens, for models that could hold far more, because reading costs money
@@ -103,7 +103,7 @@ def build(run, earlier, files, pages, pictures, skills, context):
 
     opened = {source["asked"] for source in run.get("sources") or []}
     unopened = [link for link in find_links(run["job"]) if link not in opened]
-    system = assistant.instructions(run["kind"], skills, unopened)
+    system = assistant.instructions(run["kind"], skills, unopened, run["job"])
     room = context - answer_room(context) - 150 if context else CLOUD_ROOM
     room -= tokens(system)
     left = room - tokens(run["job"]) - PICTURE_TOKENS * len(pictures)
@@ -111,7 +111,9 @@ def build(run, earlier, files, pages, pictures, skills, context):
     # Files and pages first, because the question is mostly about them.
     things, cut = [*files, *pages], []
     if things:
-        fitted, cut = fit(things, min(int(room * MATERIAL_SHARE), left - 50), best_parts(run["job"]))
+        # A follow-up like "What color is it?" only makes sense with what was said just before.
+        before = earlier[-1]["job"] + " " + answer_of(earlier[-1])[:500] if earlier else ""
+        fitted, cut = fit(things, min(int(room * MATERIAL_SHARE), left - 50), best_parts(f"{before} {run['job']}"))
         left -= sum(tokens(item["text"]) + 60 for item in fitted)
         things = [{**item, "picked": True} if item.get("part") and not was.get("part") else item
                   for item, was in zip(fitted, things)]
