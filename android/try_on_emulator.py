@@ -27,6 +27,7 @@ APP = "app.aifactory.phone"
 PORT = 8443
 COMPUTER = f"10.0.2.2:{PORT}"  # what every emulator calls the computer it runs on
 ANSWER = "The whole street smells of bread"  # how the stand-in's finished text starts
+MESSAGE = "the message box"
 FILE_WORDS = "Rye is 5 dollars"
 
 
@@ -54,9 +55,14 @@ def screen():
 
 
 def matches(node, words):
-    """By the id in the app or page ("#connect"), or by words that are shown or read out."""
+    """By the id of an Android view ("#connect"), as the message box, by exact words ("=Send"),
+    or by words that are shown or read out. The page's own ids don't reach Android."""
+    if words == MESSAGE:
+        return node.get("class") == "android.widget.EditText" and not node.get("resource-id")
     if words.startswith("#"):
         return node.get("resource-id", "").split("/")[-1] == words[1:]
+    if words.startswith("="):
+        return words[1:] in (node.get("text"), node.get("content-desc"))
     return any(words in node.get(k, "") for k in ("text", "content-desc", "hint"))
 
 
@@ -141,8 +147,8 @@ class Trial:
         assert len(self.factory.http.get("/api/phone").json()["phones"]) == 1
 
     def chats(self):
-        write("#chat-text", "Write about our bread class")
-        press("#chat-send")
+        write(MESSAGE, "Write about our bread class")
+        press("=Send")
         wait_for(ANSWER, seconds=60)
 
     def attaches_a_file(self):
@@ -151,17 +157,17 @@ class Trial:
         adb("push", str(note), "/sdcard/Download/prices.txt")
         shell("content", "call", "--uri", "content://media", "--method", "scan_volume",
               "--arg", "external_primary", check=False)
-        press("#attach")
+        press("Attach a file")
         words, _ = wait_for("prices.txt", "Show roots")
         if words == "Show roots":
             press("Show roots")
             press("Downloads")
         press("prices.txt")
-        wait_for("#chat-text")
+        wait_for(MESSAGE)
         wait_for("prices.txt")
         fake_ollama.SEEN.clear()
-        write("#chat-text", "What does rye cost")
-        press("#chat-send")
+        write(MESSAGE, "What does rye cost")
+        press("=Send")
         until = time.monotonic() + 40
         while not any(FILE_WORDS in str(asked["messages"]) for asked in list(fake_ollama.SEEN)):
             assert time.monotonic() < until, "The model never got the file's text"
@@ -170,8 +176,8 @@ class Trial:
     def stays_paired_after_a_restart(self):
         close_app()
         open_app()
-        words, _ = wait_for("#chat-text", "Connect to your computer")
-        assert words == "#chat-text", "It asked to connect again"
+        words, _ = wait_for(MESSAGE, "Connect to your computer")
+        assert words == MESSAGE, "It asked to connect again"
 
     def notices_the_factory_is_off(self):
         close_app()
@@ -180,7 +186,7 @@ class Trial:
         wait_for("Your computer isn't answering")
         self.start_factory()
         press("#retry")
-        wait_for("#chat-text")
+        wait_for(MESSAGE)
 
     def comes_back_when_the_network_does(self):
         close_app()
@@ -193,7 +199,7 @@ class Trial:
         finally:
             shell("svc", "wifi", "enable")
             shell("svc", "data", "enable")
-        wait_for("#chat-text", seconds=90)  # by itself, with nothing pressed
+        wait_for(MESSAGE, seconds=90)  # by itself, with nothing pressed
 
     def asks_again_when_removed(self):
         for phone in self.factory.http.get("/api/phone").json()["phones"]:
