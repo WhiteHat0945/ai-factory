@@ -199,7 +199,7 @@ class TestAttachments(WithApp):
         ):
             with self.subTest(filename):
                 self.assertEqual(self.upload("files", filename, raw).status_code, status)
-        self.assertEqual(self.send("x", files=[self.attach()["id"] for _ in range(4)]).status_code, 409)
+        self.assertEqual(self.send("x", files=[self.attach()["id"] for _ in range(5)]).status_code, 409)
 
     def test_long_file_never_overfills_the_model(self):
         file = self.attach("long.txt", "Every loaf is baked at six. " * 30000)
