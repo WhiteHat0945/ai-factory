@@ -412,4 +412,8 @@ Two more need something extra, and GitHub runs them on every change:
 - `python -m tests.try_page folder` uses the page in Google Chrome, and keeps pictures of it.
 - `python -m tests.ask_real_model` asks a real model in Ollama about 40 everyday questions.
 
+## License
+
+Copyright © 2026 Arjunren Von. All rights reserved. [LICENSE.md](LICENSE.md) says what you may do, and lists the parts made by others.
+
 The bundled Atkinson Hyperlegible Next font is under the SIL Open Font License, see `frontend/fonts/LICENSE.txt`.
