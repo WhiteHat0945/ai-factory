@@ -83,9 +83,10 @@ GitHub runs all of this after every change. The same checks have to pass on `mai
 - On the emulator: install, both splash screens, downloading the model, plain questions, a follow-up,
   answering with the internet off, going on in the background, a text file, a PDF, a picture, a web page,
   installing the same app again over itself with everything kept, and connecting to a computer.
-- One emulator run found the page half empty after a switch to a computer: the browser part had given up on one of
-  its files. It kept asking about the computer's own certificate and got stuck. The app now has a small encrypted tunnel
-  that checks the certificate itself (`Tunnel.java`), and it loads a page again that didn't start.
+- In some emulator runs, the page seemed half empty after switching between phone and computer. A closer look, with 28
+  round trips, showed that the page was complete and that the tool reading the emulator's screen had an old copy. The
+  check now opens the app again in that case. While looking for this, the connection to a computer was also made
+  simpler and stricter: a small encrypted tunnel in the app checks the computer's certificate itself (`Tunnel.java`).
 - An outside company was only tested with a stand-in.
 
 ## 5. The APK

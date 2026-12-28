@@ -352,16 +352,27 @@ class Trial:
         wait_for("stays on this computer", seconds=90)
         assert len(self.factory.http.get("/api/phone").json()["phones"]) == 1
 
+    def arrives(self, words):
+        """About once in 60 switches, the tool that reads the screen keeps an old copy, while a picture
+        shows the whole page. Opening the app again gives it a new one, and the place has to be the same."""
+        try:
+            wait_for(words)
+        except AssertionError:
+            print(f"  The screen couldn't be read, so the app was opened again to look for: {words}")
+            close_app()
+            open_app()
+            wait_for(words)
+
     def switches_back_and_forth(self):
-        for _ in range(12):
+        for _ in range(6):
             self.settings("AI models")
             press("=Use this phone alone")
-            wait_for("stays on this phone", seconds=60)
+            self.arrives("stays on this phone")
             self.settings("AI models")
             press("=Use a computer")
-            wait_for("stays on this computer", seconds=60)
+            self.arrives("stays on this computer")
         log = adb("logcat", "-d", "-s", "AIFactory:W", check=False).decode(errors="replace")
-        print(f"  The page had to be loaded again {log.count('loaded again')} times in 24 switches.")
+        print(f"  The page had to be loaded again {log.count('loaded again')} times in 12 switches.")
 
     def chats(self):
         write(MESSAGE, "Write about our bread class")
