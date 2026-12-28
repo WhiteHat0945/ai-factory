@@ -97,6 +97,7 @@ computers, which already have Google's Android SDK, did the build.
 
 - **File:** `ai-factory-debug.apk`, under **Artifacts** on [the run's page](https://github.com/WhiteHat0945/ai-factory/actions/runs/52270599379). GitHub keeps it until
   January 27, 2027. After that, or after a change, press **Run workflow** for a new one.
+- **Also on the Releases page:** [v1.0-test1](https://github.com/WhiteHat0945/ai-factory/releases/tag/v1.0-test1), the same file.
 - **Size:** 901,080 bytes. **SHA-256:** `a84fa1bd13260eabd49cba6f30e56cba8720e13dad4785cf6730a070735d6127`
 - **Package:** `app.aifactory.phone`, for Android 8.0 (API 26) and newer, made for Android 15 (API 35).
 - **Signed** with a debug key, so it is for testing and not for an app store.
