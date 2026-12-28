@@ -362,6 +362,10 @@ public final class MainActivity extends Activity {
     private void makeSure(WebView view, int attempt) {
         view.postDelayed(() -> {
             if (web != view || failed) return;
+            view.evaluateJavascript("JSON.stringify([document.readyState, document.documentElement.outerHTML.length, "
+                    + "document.documentElement.hasAttribute('data-starting'), document.body && document.body.innerText.slice(0, 400), "
+                    + "performance.getEntriesByType('resource').map(e => e.name.split('/').pop() + ' ' + Math.round(e.startTime) + '-' + Math.round(e.responseEnd))])",
+                    seen -> Log.w("AIFactory", "look " + attempt + ": " + seen));
             view.evaluateJavascript("!document.body || document.documentElement.hasAttribute('data-starting')", stuck -> {
                 if (web != view || failed || !"true".equals(stuck)) return;
                 if (attempt > 2) { showOffline(R.string.offline_text); return; }

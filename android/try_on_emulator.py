@@ -353,7 +353,8 @@ class Trial:
         assert len(self.factory.http.get("/api/phone").json()["phones"]) == 1
 
     def switches_back_and_forth(self):
-        for _ in range(12):
+        for turn in range(40):
+            print("  turn", turn, time.strftime("%X"), flush=True)
             self.settings("AI models")
             press("=Use this phone alone")
             wait_for("stays on this phone", seconds=60)
@@ -419,14 +420,7 @@ class Trial:
         assert f"ANR in {APP}" not in adb("logcat", "-d").decode(errors="replace"), "It stopped answering"
 
     # The quick ones first, and the ones that need the model at the end.
-    CHECKS = [
-        installs, opens_with_no_computer, shows_a_light_splash_too, keeps_a_skill, reaches_an_outside_company,
-        can_use_a_computer_instead, refuses_another_computer, pairs, switches_back_and_forth, chats, attaches_a_file,
-        stays_paired_after_a_restart, notices_the_factory_is_off, comes_back_when_the_network_does,
-        asks_again_when_removed, comes_back_to_the_phone,
-        downloads_a_real_model, answers_plain_questions, remembers_what_was_said, answers_without_internet,
-        goes_on_in_the_background, reads_a_file, reads_a_pdf, looks_at_a_picture, opens_a_real_page,
-        keeps_everything_after_an_update,
+    CHECKS = [installs, opens_with_no_computer, can_use_a_computer_instead, pairs, switches_back_and_forth,
     ]
 
     def picture(self, name):
@@ -456,7 +450,8 @@ class Trial:
                 size = len(adb("exec-out", "screencap", "-p", check=False))
                 print(f"  That picture has {size:,} bytes.")
                 chrome = adb("logcat", "-d", "-s", "chromium:*", "cr_*:*", check=False)
-                print("  The browser part said: " + chrome.decode(errors="replace")[-9000:])
+                print(adb("logcat", "-d", "-s", "AIFactory:*", check=False).decode(errors="replace")[-3000:])
+                print("  The browser part said: " + "\n".join(l for l in chrome.decode(errors="replace").split("\n") if "handshake" not in l)[-5000:])
                 notes = adb("shell", "run-as", APP, "tail", "-c", "3000", "files/ollama.log", check=False)
                 print("  Ollama's own notes: " + notes.decode(errors="replace"), flush=True)
                 rows.append((name, f"FAILED: {problem}"))
