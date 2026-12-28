@@ -312,6 +312,16 @@ class Trial:
         wait_for("What should we write?", seconds=90)
         assert len(self.factory.http.get("/api/phone").json()["phones"]) == 1
 
+    def switches_back_and_forth(self):
+        for _ in range(4):
+            self.settings("AI models")
+            press("=Use this phone alone")
+            wait_for("Quick answer", seconds=60)  # only the phone's own factory has this line
+            self.settings("AI models")
+            press("=Use a computer")
+            wait_for("What should we write?", seconds=60)
+            assert seen(screen(), "Quick answer") is None
+
     def chats(self):
         write(MESSAGE, "Write about our bread class")
         press("=Send")
@@ -374,7 +384,7 @@ class Trial:
     # The quick ones first, and the ones that need the model at the end.
     CHECKS = [
         installs, opens_with_no_computer, keeps_a_skill, reaches_an_outside_company,
-        can_use_a_computer_instead, refuses_another_computer, pairs, chats, attaches_a_file,
+        can_use_a_computer_instead, refuses_another_computer, pairs, switches_back_and_forth, chats, attaches_a_file,
         stays_paired_after_a_restart, notices_the_factory_is_off, comes_back_when_the_network_does,
         asks_again_when_removed, comes_back_to_the_phone,
         downloads_a_real_model, answers_on_the_phone, answers_without_internet,
@@ -397,6 +407,18 @@ class Trial:
                 rows.append((name, "passed"))
             except Exception as problem:
                 stopped = True
+                size = len(adb("exec-out", "screencap", "-p", check=False))
+                print(f"  The picture has {size:,} bytes. An empty page has far fewer than a full one.")
+                shell("input", "keyevent", "KEYCODE_HOME")
+                time.sleep(2)
+                open_app()
+                time.sleep(3)
+                print("  After leaving and coming back: " + " | ".join(
+                    filter(None, (n.get("text") or n.get("content-desc") for n in screen())))[:400])
+                size = len(adb("exec-out", "screencap", "-p", check=False))
+                print(f"  That picture has {size:,} bytes.")
+                chrome = adb("logcat", "-d", "-s", "chromium:*", "cr_*:*", check=False)
+                print("  The browser part said: " + chrome.decode(errors="replace")[-2500:])
                 notes = adb("shell", "run-as", APP, "tail", "-c", "3000", "files/ollama.log", check=False)
                 print("  Ollama's own notes: " + notes.decode(errors="replace"), flush=True)
                 rows.append((name, f"FAILED: {problem}"))
