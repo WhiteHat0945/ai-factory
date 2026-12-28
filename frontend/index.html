@@ -28,7 +28,8 @@
       <p id="find-status" role="status" class="sr-only"></p>
     </div>
     <ul id="chat-list" aria-label="Your chats" class="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto"></ul>
-    <a href="#general" id="settings-link" class="mt-2 flex min-h-11 items-center gap-3 rounded-field px-3 font-semibold hover:bg-mist aria-[current=page]:bg-mist"><svg aria-hidden="true" viewBox="0 0 24 24" class="line-icon"><path d="M5 7h7M16 7h3M5 17h3M12 17h7"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a>
+    <a href="#manual" id="manual-link" class="side-link mt-2"><svg aria-hidden="true" viewBox="0 0 24 24" class="line-icon"><path d="M12 7c-2-1.500-4.500-2-8-2v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2V5c-3.500 0-6 .5-8 2zM12 7v13"/></svg>Manual</a>
+    <a href="#general" id="settings-link" class="side-link"><svg aria-hidden="true" viewBox="0 0 24 24" class="line-icon"><path d="M5 7h7M16 7h3M5 17h3M12 17h7"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</a>
   </aside>
 
   <!-- What can be done with a chat. Opens at the button that was pressed. -->
@@ -67,9 +68,10 @@
       <section id="view-chat" hidden class="flex flex-1 flex-col">
         <div id="chat-empty" class="flex flex-1 flex-col justify-end pt-8 pb-6">
           <div class="flex items-center gap-4">
-            <span class="moon shrink-0" aria-hidden="true"></span>
+            <span class="sign shrink-0" aria-hidden="true"></span>
             <h2 id="greeting" class="min-w-0 text-2xl wrap-anywhere sm:text-3xl">How can I help today?</h2>
           </div>
+          <p id="new-here" hidden class="mt-4"><a href="#manual" class="btn-quiet -ml-2.5 min-h-11 inline-flex items-center gap-2"><svg aria-hidden="true" viewBox="0 0 24 24" class="line-icon"><path d="M12 7c-2-1.500-4.500-2-8-2v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2V5c-3.500 0-6 .5-8 2zM12 7v13"/></svg>New here? Read the manual</a></p>
         </div>
 
         <ol id="turns" class="space-y-9 pt-4 pb-10 empty:hidden" aria-label="Conversation"></ol>
@@ -213,6 +215,11 @@
         </section>
       </section>
 
+      <section id="view-manual" hidden class="pt-2 pb-12">
+        <div id="manual-start" class="answer"></div>
+        <div id="manual-parts" class="mt-6 divide-y divide-line border-y border-line"></div>
+      </section>
+
       <section id="view-jobs" hidden class="pb-12">
         <p class="hint">Jobs from an earlier version. New work is kept in your chats.</p>
         <ul id="job-list" class="-mx-3 mt-4"></ul>
@@ -242,7 +249,7 @@
   <!-- Dialogs -->
   <dialog id="welcome" class="welcome" aria-labelledby="welcome-title">
     <form id="welcome-form" class="mx-auto flex w-full max-w-md flex-col px-6">
-      <span class="moon moon-big" aria-hidden="true"></span>
+      <span class="sign sign-big" aria-hidden="true"></span>
       <h2 id="welcome-title" class="mt-8 text-3xl">Welcome to Agentic AI 102</h2>
       <p class="mt-3 text-lg text-soft">Ask it anything, or add a photo or a file.</p>
       <label for="welcome-name" class="field-label mt-10">What should I call you?</label>
@@ -308,6 +315,13 @@
       <a data-link class="min-w-0 flex-1 px-3 py-2"><span data-title class="block truncate"></span><span data-text hidden class="hint line-clamp-2"></span><span data-when hidden class="hint block text-xs"></span></a>
       <button type="button" data-more aria-haspopup="true" aria-expanded="false" class="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5.500 12h.01M12 12h.01M18.500 12h.01" class="thick"/></svg></button>
     </li>
+  </template>
+
+  <template id="manual-template">
+    <details class="manual-part" name="manual">
+      <summary><svg aria-hidden="true" viewBox="0 0 24 24" class="chevron"><path d="m9 6 6 6-6 6"/></svg><h2 data-title class="text-lg"></h2></summary>
+      <div data-text class="answer pb-6 pl-6"></div>
+    </details>
   </template>
 
   <template id="file-card-template">

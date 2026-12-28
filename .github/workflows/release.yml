@@ -92,7 +92,10 @@ jobs:
           2. Open the app, say what it should call you, and press **Download it** to get an AI model over Wi-Fi.
           3. Ask anything. The button beside Send changes the model.
 
-          This app was called AI Factory before. Those versions stay on the phone beside this one, with their chats.
+          **New to it?** Read [the manual](https://github.com/$GITHUB_REPOSITORY/blob/main/frontend/manual.md). It is inside the app too, under **Manual**.
+
+          Earlier versions (AI Factory, and Agentic AI 102 up to v4.0) stay on the phone beside this one, with their chats.
+          Remove them yourself when you don't need those chats any more.
           $later
 
           This is a test version. It was tried on an emulator with Android 15 and a real model.

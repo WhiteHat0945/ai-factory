@@ -126,6 +126,32 @@ class Trial:
         assert not changes(3), "The stars move although less motion was asked for"
         page.emulate_media(reduced_motion="no-preference")
 
+    def has_a_manual(self):
+        page = self.page
+        page.locator("#new-here a").click()
+        expect(page.locator("#page-name")).to_have_text("Manual")
+        parts = page.locator(".manual-part")
+        expect(parts.first).to_be_visible()
+        assert parts.count() > 12, "Parts of the manual are missing"
+        for part in parts.all():  # each one opens, fits and shows no leftover signs
+            part.locator("summary").click()
+            expect(part.locator("[data-text]")).to_be_visible()
+            words = part.inner_text()
+            assert "**" not in words and "| " not in words and len(words) > 150, words
+            self.fits()
+        parts.nth(1).locator("summary").click()
+        page.evaluate("scrollTo(0, 0)")
+        self.picture("2-manual")
+        parts.filter(has_text="When something goes wrong").locator("summary").click()
+        self.picture("2-manual-table")
+        page.locator("#chat-link").click()
+        self.side()
+        page.locator("#manual-link").click()
+        expect(page.locator("#view-manual")).to_be_visible()
+        expect(page.locator("#side")).to_be_hidden()
+        assert page.evaluate("factoryBack()") is True
+        expect(page.locator("#greeting")).to_be_visible()
+
     def answers_with_markdown(self):
         turn = self.ask(BIG)
         expect(turn.locator(".answer h4")).to_have_text("What you need")
@@ -389,7 +415,7 @@ class Trial:
         page.locator("#chat-text").focus()
         page.keyboard.type("Hello from the keyboard")
         page.keyboard.press("Enter")
-        expect(page.locator(".answer")).to_have_text("Answer to: Hello from the keyboard")
+        expect(page.locator("#turns .answer")).to_have_text("Answer to: Hello from the keyboard")
         page.locator("#page-title").focus()
         page.keyboard.press("Enter")
         expect(page.locator("#chat-rename")).to_be_focused()
@@ -407,7 +433,7 @@ class Trial:
         troubles = [text for text in self.troubles if "400 (Bad Request)" not in text]
         assert not troubles, troubles
 
-    CHECKS = [welcomes_once, starts_ready_to_type, sky_moves_and_rests, answers_with_markdown, titles_itself,
+    CHECKS = [welcomes_once, starts_ready_to_type, sky_moves_and_rests, has_a_manual, answers_with_markdown, titles_itself,
               copies_code_and_answers, greets_by_name_and_time, shows_each_kind_its_own_way,
               colors_code_and_survives_half_answers, chooses_models,
               edits_and_answers_again, takes_files, renames_searches_and_deletes, keeps_everything,

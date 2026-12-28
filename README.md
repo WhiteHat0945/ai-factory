@@ -1,7 +1,14 @@
+<img src="frontend/favicon.svg" width="112" alt="A smiling robot in a space helmet with a ring around it">
+
 # Agentic AI 102
 
 One AI chat for anything: questions, writing, code, ideas, translations, pictures and documents.
 There is nothing to choose first. You type, add a file if you like, and get an answer.
+
+- **[Read the manual](frontend/manual.md)** to see what it does and how to use it. The same manual is inside the app.
+- **[Download the Android app](https://github.com/WhiteHat0945/ai-factory/releases)** and take the newest version.
+
+The rest of this page is about running it on a computer, and about how it is made.
 
 It runs on an Android phone by itself (see `android/README.md`) or on your computer, and the AI can
 come from two places:
@@ -141,7 +148,7 @@ app's other settings and is never sent to an AI.
 ## Day and night
 
 The button at the top right switches between a morning sky with slow clouds and a few far birds, and a
-night with a moon and stars that twinkle now and then. The first visit follows your device.
+night with stars that twinkle now and then. The first visit follows your device.
 
 The sky is drawn a few times a second at most, and stops while the page is hidden or an answer is being
 written. If your device is set to reduce motion, it stands still.
@@ -261,6 +268,8 @@ backend/   Python with FastAPI             the API and the chats
 | `frontend/js/table.js`, `writing.js` | Tables, and the cards for drafts, emails and documents |
 | `frontend/js/model-selector.js` | The button beside Send, and its list of models |
 | `frontend/js/welcome.js`, `greeting.js` | The first screen, the name, and the greetings |
+| `frontend/manual.md`, `frontend/js/manual.js` | The manual, and showing it in the app |
+| `frontend/favicon.svg`, `frontend/sign.svg` | The sign, as an icon and as a round picture |
 | `frontend/js/sky.js` | Stars, clouds and birds |
 | `frontend/js/correct.js`, `steps.js` | Old replies by a line of workers |
 | `frontend/js/skills.js`, `ai.js`, `models.js`, `phone.js`, `jobs.js` | The parts of Settings |
@@ -269,7 +278,7 @@ backend/   Python with FastAPI             the API and the chats
 | `frontend/js/diff.js` | Finds the words that changed between two versions |
 | `android/` | The phone app's source |
 | `.github/workflows/android.yml` | Builds and tests the phone app on GitHub |
-| `styles/tailwind.css` | Colors for day and night, fonts, corners, moon, stars and motion |
+| `styles/tailwind.css` | Colors for day and night, fonts, corners, stars and motion |
 
 ### The API
 
@@ -391,10 +400,10 @@ These use stand-ins for Ollama, the four companies and web pages, so they need n
 and cost nothing. After the first start:
 
 ```
-.venv/bin/python -m unittest tests.test_app tests.test_assistant tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone tests.test_on_phone
+.venv/bin/python -m unittest tests.test_app tests.test_assistant tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_manual tests.test_files tests.test_models tests.test_phone tests.test_on_phone
 ```
 
-On Windows: `.venv\Scripts\python -m unittest tests.test_app tests.test_assistant tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_files tests.test_models tests.test_phone`
+On Windows: `.venv\Scripts\python -m unittest tests.test_app tests.test_assistant tests.test_companies tests.test_starters tests.test_chats tests.test_links tests.test_theme tests.test_manual tests.test_files tests.test_models tests.test_phone`
 
 Two more need something extra, and GitHub runs them on every change:
 

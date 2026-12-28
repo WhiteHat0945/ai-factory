@@ -41,6 +41,7 @@ export function drawChat() {
 // The start page greets anew for every new chat, and stays as it is while it's open.
 export function greet() {
   $("greeting").textContent = nextGreeting(state.profile.name, hasChats());
+  $("new-here").hidden = hasChats(); // the manual is always in the list of chats too
 }
 
 // ---- Files and skills ----
