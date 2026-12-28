@@ -15,6 +15,7 @@ export async function checkPhone() {
   // `alone` means that the whole factory runs inside the Android app. Keys are added there too.
   state.here = shown.here || Boolean(shown.alone);
   state.device = shown.alone ? "phone" : "computer";
+  document.documentElement.dataset.device = state.device;
   for (const word of document.querySelectorAll("[data-device]")) word.textContent = state.device;
   for (const part of document.querySelectorAll("[data-computer-only]")) part.hidden = shown.alone;
   // The Android app catches this link, and switches between itself and a computer.

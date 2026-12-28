@@ -9,11 +9,13 @@ async function call(method, path, body) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error("The factory's Python backend isn't answering. Start it again with: python start.py");
+    throw new Error(document.documentElement.dataset.device === "phone"
+      ? "The app isn't answering. Close it and open it again."
+      : "AI Factory isn't answering. Start it again on the computer with: python start.py");
   }
   if (reply.status === 204) return null;
   const data = await reply.json().catch(() => null);
-  if (!reply.ok) throw new Error(data?.detail ?? `The backend answered with error ${reply.status}.`);
+  if (!reply.ok) throw new Error(data?.detail ?? `AI Factory answered with error ${reply.status}.`);
   return data;
 }
 
@@ -23,7 +25,7 @@ function upload(path, file, onProgress) {
   const request = new XMLHttpRequest();
   const answer = new Promise((resolve, reject) => {
     request.open("POST", `/api${path}?filename=${encodeURIComponent(file.name)}`);
-    request.timeout = 60000;
+    request.timeout = 120000;
     request.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable && event.total) onProgress(Math.round((100 * event.loaded) / event.total));
     });
@@ -31,7 +33,7 @@ function upload(path, file, onProgress) {
       let data = null;
       try { data = JSON.parse(request.responseText); } catch { /* explained below */ }
       if (request.status === 201 && data) resolve(data);
-      else reject(new Error(data?.detail ?? `The backend answered with error ${request.status}.`));
+      else reject(new Error(data?.detail ?? `AI Factory answered with error ${request.status}.`));
     });
     request.addEventListener("error", () => reject(new Error("The upload didn't get through. Check the connection and try again.")));
     request.addEventListener("timeout", () => reject(new Error("The upload took too long. Try again.")));
@@ -41,10 +43,6 @@ function upload(path, file, onProgress) {
   return { answer, stop: () => request.abort() };
 }
 
-// Workers and lines are saved the same way: new ones have no id yet.
-const save = (path) => (item) =>
-  item.id ? call("PUT", `${path}/${item.id}`, item) : call("POST", path, item);
-
 export const api = {
   status: () => call("GET", "/status"),
   companies: (refresh) => call("GET", `/companies${refresh ? "?refresh=true" : ""}`),
@@ -52,17 +50,6 @@ export const api = {
   saveKey: (company, key) => call("PUT", `/companies/${company}/key`, { key }),
   removeKey: (company) => call("DELETE", `/companies/${company}/key`),
   setDefaultModel: (name) => call("PUT", "/settings", { default_model: name }),
-
-  workers: () => call("GET", "/workers"),
-  saveWorker: save("/workers"),
-  deleteWorker: (id) => call("DELETE", `/workers/${id}`),
-
-  lines: () => call("GET", "/lines"),
-  saveLine: save("/lines"),
-  deleteLine: (id) => call("DELETE", `/lines/${id}`),
-
-  missingStarters: async () => (await call("GET", "/starters")).missing,
-  addStarters: () => call("POST", "/starters"),
 
   skills: () => call("GET", "/skills"),
   skill: (id) => call("GET", `/skills/${id}`),
@@ -73,6 +60,7 @@ export const api = {
 
   attachFile: (file, onProgress) => upload("/files", file, onProgress),
   detachFile: (id) => call("DELETE", `/files/${id}`),
+  pictureOf: (id) => `/api/files/${id}/picture`,
 
   downloads: () => call("GET", "/models/downloads"),
   downloadModel: (model) => call("POST", "/models/downloads", { model }),
@@ -86,12 +74,16 @@ export const api = {
 
   chats: () => call("GET", "/chats"),
   chat: (id) => call("GET", `/chats/${encodeURIComponent(id)}`),
+  search: (words) => call("GET", `/search?q=${encodeURIComponent(words)}`),
+  renameChat: (id, title) => call("PUT", `/chats/${id}/title`, { title }),
   // Without an id, this starts a new chat. Every one of these returns the whole chat.
   // `links` are the pages to open. `keepPage` goes on using the page from the message before.
   // `files` and `skills` are ids. `keepFiles` does the same for the files from before.
-  sendMessage: (id, lineId, text, { links = [], keepPage = true, files = [], keepFiles = true, skills = [] } = {}) =>
+  sendMessage: (id, text, { links = [], keepPage = true, files = [], keepFiles = true, skills = [] } = {}) =>
     call("POST", id ? `/chats/${id}/messages` : "/chats",
-      { line_id: lineId, text, links, keep_page: keepPage, files, keep_files: keepFiles, skills }),
+      { text, links, keep_page: keepPage, files, keep_files: keepFiles, skills }),
+  editMessage: (id, turnId, text, links) => call("PUT", `/chats/${id}/turns/${turnId}/text`, { text, links }),
+  answerAgain: (id, turnId) => call("POST", `/chats/${id}/turns/${turnId}/again`),
   redoStep: (runId, step, action, text = "") =>
     call("POST", `/runs/${runId}/steps/${step}/redo`, { action, text }),
   chooseVersion: (id, turnId, runId) =>

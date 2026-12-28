@@ -8,14 +8,13 @@ ordinary tests. GitHub runs it on every change (see .github/workflows/android.ym
 
 import os
 import re
-import struct
 import sys
 import tempfile
 import time
-import zlib
 from pathlib import Path
 
 from backend.on_phone import settings
+from tests.samples import red_circle
 from tests.test_app import Factory
 
 # (what is asked, what a right answer has in it). A list is one chat, asked in that order.
@@ -68,21 +67,6 @@ HANDBOOK = "\n\n".join(
      "the beds, sweep the paths and put the tools back in the shed when they are finished." for n in range(1, 160)]
     + ["Section 160. The greenhouse key hangs behind the blue clock in the kitchen."]
     + [f"Section {n}. Another part about routine number {n}, with nothing special in it." for n in range(161, 220)])
-
-
-def png(width, height, color_at):
-    """A picture made from a function, without any library."""
-    rows = b"".join(b"\0" + b"".join(bytes(color_at(x, y)) for x in range(width)) for y in range(height))
-
-    def chunk(kind, body):
-        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
-
-
-def red_circle(x, y):
-    return (220, 30, 30) if (x - 256) ** 2 + (y - 192) ** 2 < 120 ** 2 else (255, 255, 255)
 
 
 class Asker:
@@ -154,7 +138,7 @@ def main(model="qwen3.5:2b-q4_K_M", ollama="http://127.0.0.1:11434"):
             print(f"\n{model} can look at pictures: {sees}")
             if sees:
                 asker.ask("What shape and color is this?", r"(?is)(?=.*red)(?=.*circle)",
-                          files=[asker.attach("shape.png", png(512, 384, red_circle))])
+                          files=[asker.attach("shape.png", red_circle())])
         finally:
             app.kill()
     right = sum(good for _, good in asker.rows)
