@@ -18,8 +18,9 @@ file from the app to the phone hasn't been tried. See `REPORT.md` for all result
 ## Build the APK on GitHub
 
 `.github/workflows/android.yml` does this on GitHub's own computers after every push, or when
-you press **Run workflow** under **Actions**, **Android app**. Keep the repository private.
-In a private repository, the builds use your account's GitHub Actions minutes.
+you press **Run workflow** under **Actions**, **Android app**.
+In a private repository, the builds use your account's GitHub Actions minutes. In a public one, anyone
+can see the code, the logs and the results, so never add keys or your `data` folder.
 
 It has three parts. If one fails, the run is marked as failed.
 
